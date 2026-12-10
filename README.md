@@ -1,4 +1,7 @@
-# CoerJoelPhysio
+# Physiotheraphy---coer-joel-
+
+COER Joel Physiotherapy & Wellness Clinic — online booking website (Angular + Firebase Realtime Database). See FIREBASE.md for the database setup.
+
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.31.
 
