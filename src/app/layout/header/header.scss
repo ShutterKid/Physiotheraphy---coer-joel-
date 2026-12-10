@@ -1,0 +1,105 @@
+:host {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  transition: background .25s ease, box-shadow .25s ease;
+}
+:host(.scrolled) {
+  background: rgba(29, 204, 175, 0.97);
+  box-shadow: 0 6px 24px rgba(20, 25, 55, 0.15);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 92px;
+  transition: min-height .25s ease;
+}
+:host(.scrolled) .bar { min-height: 72px; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 1.7rem;
+  letter-spacing: .01em;
+  color: var(--white);
+  text-shadow: 0 1px 2px rgba(20, 25, 55, .15);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+
+  a {
+    font-weight: 500;
+    color: var(--navy);
+    position: relative;
+    padding: 6px 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--navy);
+      transform: scaleX(0);
+      transition: transform .2s ease;
+    }
+    &:hover::after, &.active::after { transform: scaleX(1); }
+    &.active { font-weight: 600; }
+  }
+}
+
+.burger {
+  display: none;
+  width: 46px; height: 46px;
+  border: 0; border-radius: 10px;
+  background: var(--navy);
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  span { width: 22px; height: 2px; background: var(--white); border-radius: 2px; transition: transform .2s, opacity .2s; }
+}
+
+@media (max-width: 1080px) {
+  .nav { gap: 26px; }
+}
+
+@media (max-width: 920px) {
+  .bar { min-height: 72px; }
+  .brand { font-size: 1.4rem; img { width: 40px; height: 40px; } }
+  .burger { display: flex; }
+
+  .nav {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 20px 12px;
+    background: var(--white);
+    box-shadow: 0 16px 30px rgba(20, 25, 55, .15);
+    transform-origin: top;
+    transform: scaleY(0);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .2s ease, opacity .2s ease;
+
+    a { padding: 14px 4px; border-bottom: 1px solid var(--line); &::after { display: none; } }
+  }
+
+  :host(.open) {
+    background: var(--teal);
+    .nav { transform: scaleY(1); opacity: 1; pointer-events: auto; }
+    .burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .burger span:nth-child(2) { opacity: 0; }
+    .burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  }
+}

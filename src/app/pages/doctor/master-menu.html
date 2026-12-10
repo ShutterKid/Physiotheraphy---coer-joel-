@@ -1,0 +1,241 @@
+<!-- ===== HEADER ===== -->
+<div class="panel board-head">
+  <div>
+    <h2>Master Menu — Schedule</h2>
+    <span class="sub">Click a free time to book a patient or set lunch. Click a locked time to see the client.</span>
+  </div>
+  <div class="week-nav">
+    <button type="button" class="nav-btn" (click)="shiftWeek(-1)" aria-label="Previous week"><app-icon name="arrow-left" /></button>
+    <strong>{{ weekLabel() }}</strong>
+    <button type="button" class="nav-btn" (click)="shiftWeek(1)" aria-label="Next week"><app-icon name="arrow-right" /></button>
+    @if (!isThisWeek()) { <button type="button" class="btn btn--outline small" (click)="thisWeek()">This Week</button> }
+  </div>
+  <div class="key">
+    <span><i class="k-free"></i> Available</span>
+    <span><i class="k-booked"><app-icon name="lock" [stroke]="2.6" /></i> Booked</span>
+    <span><i class="k-pending"><app-icon name="clock" [stroke]="2.6" /></i> Request — needs your confirmation</span>
+    <span><i class="k-lunch"></i> Lunch</span>
+    <span><i class="k-past"></i> Time passed</span>
+  </div>
+</div>
+
+@if (flash()) {
+  <p class="flash" role="status"><app-icon name="check" [stroke]="3" /> {{ flash() }}</p>
+}
+
+<!-- ===== ONE BIG BOX PER DAY ===== -->
+@for (d of days(); track d.key) {
+  <section class="day" [class.today]="d.isToday" [class.closed]="!d.hours">
+    <header class="day-head">
+      <div class="day-name">
+        <h3>{{ d.dayName }}</h3>
+        <span class="day-date">({{ d.dateLabel }})</span>
+        @if (d.isToday) { <em class="today-tag">Today</em> }
+      </div>
+      @if (d.hours) {
+        <div class="day-meta">
+          <span><app-icon name="clock" /> {{ fmtTime(d.hours.start) }} – {{ fmtTime(d.hours.end) }}</span>
+          @if (d.lunch) { <span class="m-lunch"><app-icon name="lunch" /> {{ fmtTime(d.lunch.start) }} – {{ fmtTime(d.lunch.end) }}</span> }
+          <span class="m-free">{{ d.free }} free</span>
+          <span class="m-booked">{{ d.booked }} booked</span>
+        </div>
+      }
+    </header>
+
+    @if (!d.hours && !d.slots.length) {
+      <p class="closed-msg">Clinic closed. Opening hours can be changed in “Weekly opening hours” below.</p>
+    } @else {
+      <div class="grid">
+        @for (s of d.slots; track s.time + (s.booking?.id ?? '')) {
+          <button type="button" [class]="'box ' + s.state" [class.mine-past]="s.state === 'booked' && d.isPast"
+                  [class.pending]="s.booking?.status === 'pending'"
+                  [disabled]="s.state === 'past' || (s.state === 'lunch' && d.isPast)"
+                  (click)="openSlot(d.key, s)"
+                  [attr.aria-label]="fmtTime(s.time) + ' — ' + (s.booking ? 'booked by ' + s.booking.name : s.state)">
+            <span class="time">{{ fmtTime(s.time) }}</span>
+            @switch (s.state) {
+              @case ('booked') {
+                <span class="label">{{ s.booking!.status === 'pending' ? 'Request · ' : '' }}{{ firstName(s.booking!) }}</span>
+                <app-icon class="lock" [name]="s.booking!.status === 'pending' ? 'clock' : 'lock'" [stroke]="2.6" />
+              }
+              @case ('lunch') { <span class="label">Lunch</span><app-icon class="corner" name="lunch" /> }
+              @case ('free') { <span class="label">Available</span> }
+              @case ('past') { <span class="label">—</span> }
+            }
+          </button>
+        }
+      </div>
+    }
+  </section>
+}
+
+<details class="panel weekly">
+  <summary><app-icon name="clock" /> Weekly opening hours, usual lunch break &amp; slot length</summary>
+  <app-weekly-hours />
+</details>
+
+<!-- ===== POPUP ===== -->
+<dialog #dlg class="dlg" (click)="backdropClick($event)" (close)="error.set('')" aria-labelledby="dlg-title">
+  <div class="dlg-head">
+    <div>
+      <span class="dlg-kicker">
+        @switch (mode()) {
+          @case ('details') { Booked Appointment }
+          @case ('lunch-info') { Lunch Break }
+          @case ('lunch') { Set Lunch Time }
+          @case ('book') { Book Appointment }
+          @default { Selected Time }
+        }
+      </span>
+      <h3 id="dlg-title">{{ title() }}</h3>
+    </div>
+    <button type="button" class="x" (click)="close()" aria-label="Close"><app-icon name="close" [stroke]="2.6" /></button>
+  </div>
+
+  <div class="dlg-body">
+    @switch (mode()) {
+      @case ('choose') {
+        <p class="muted">What would you like to do with this time?</p>
+        <div class="choices">
+          <button type="button" class="choice" (click)="mode.set('book')">
+            <span class="c-icon book"><app-icon name="calendar" /></span>
+            <strong>Book Appointment</strong>
+            <span>Book this time for a patient using their phone number</span>
+          </button>
+          <button type="button" class="choice" (click)="startLunch()">
+            <span class="c-icon lunch"><app-icon name="lunch" /></span>
+            <strong>Set Lunch Time</strong>
+            <span>Mark a lunch break starting at this time</span>
+          </button>
+        </div>
+      }
+
+      @case ('book') {
+        <div class="field">
+          <label for="dphone">Patient Mobile Number</label>
+          <div class="phone-field">
+            <span>+91</span>
+            <input id="dphone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"
+                   [value]="phone()" (input)="onPhone($event)" autofocus />
+          </div>
+        </div>
+        @if (phoneError()) { <p class="error">{{ phoneError() }}</p> }
+        @if (phoneOk()) {
+          @if (existing(); as p) {
+            <div class="found">
+              <app-icon name="user" />
+              <div><strong>{{ p.name }}</strong><span class="sub">Existing patient · {{ existingVisits() }} booking{{ existingVisits() === 1 ? '' : 's' }} so far</span></div>
+            </div>
+          } @else {
+            <div class="field gap">
+              <label for="dname">New Patient — Full Name</label>
+              <input id="dname" class="input" type="text" maxlength="60" placeholder="Patient's full name"
+                     [value]="name()" (input)="onName($event)" />
+            </div>
+          }
+        }
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <div class="dlg-actions">
+          <button type="button" class="btn btn--outline" (click)="mode.set('choose')">Back</button>
+          <button type="button" class="btn btn--navy" [disabled]="!canBook()" (click)="book()">Book Appointment</button>
+        </div>
+      }
+
+      @case ('lunch') {
+        <div class="two">
+          <div class="field">
+            <label for="lfrom">Lunch From</label>
+            <select id="lfrom" class="select" (change)="setFrom($event)">
+              @for (t of fromOptions(); track t) { <option [value]="t" [selected]="t === lunchFrom()">{{ fmtTime(t) }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="lto">Lunch To</label>
+            <select id="lto" class="select" (change)="lunchTo.set($any($event.target).value)">
+              @for (t of toOptions(); track t) { <option [value]="t" [selected]="t === lunchTo()">{{ fmtTime(t) }}</option> }
+            </select>
+          </div>
+        </div>
+        <fieldset class="scope">
+          <legend>Apply to</legend>
+          <label><input type="radio" name="scope" [checked]="lunchScope() === 'date'" (change)="lunchScope.set('date')" /> Only {{ fmtDate(date()) }}</label>
+          <label><input type="radio" name="scope" [checked]="lunchScope() === 'weekday'" (change)="lunchScope.set('weekday')" /> Every {{ dayName() }}</label>
+        </fieldset>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <div class="dlg-actions">
+          <button type="button" class="btn btn--outline" (click)="mode.set(slot()?.state === 'lunch' ? 'lunch-info' : 'choose')">Back</button>
+          <button type="button" class="btn btn--navy" (click)="saveLunch()">Save Lunch Time</button>
+        </div>
+      }
+
+      @case ('lunch-info') {
+        @if (currentLunch(); as l) {
+          <div class="lunch-card">
+            <app-icon name="lunch" />
+            <div><strong>{{ fmtTime(l.start) }} – {{ fmtTime(l.end) }}</strong><span class="sub">No appointments in this time</span></div>
+          </div>
+        }
+        <fieldset class="scope">
+          <legend>Remove lunch break for</legend>
+          <label><input type="radio" name="rscope" [checked]="lunchScope() === 'date'" (change)="lunchScope.set('date')" /> Only {{ fmtDate(date()) }}</label>
+          <label><input type="radio" name="rscope" [checked]="lunchScope() === 'weekday'" (change)="lunchScope.set('weekday')" /> Every {{ dayName() }}</label>
+        </fieldset>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <div class="dlg-actions">
+          <button type="button" class="btn btn--outline danger" (click)="removeLunch()">Remove Lunch Break</button>
+          <button type="button" class="btn btn--navy" (click)="editLunch()">Change Lunch Time</button>
+        </div>
+      }
+
+      @case ('details') {
+        @if (detail(); as dt) {
+          <div class="client">
+            <span class="avatar">{{ dt.booking.name.charAt(0) }}</span>
+            <div>
+              <strong>{{ dt.booking.name }}</strong>
+              <span class="sub">Patient since {{ dt.since }}</span>
+            </div>
+            <span [class]="'badge ' + dt.booking.view">{{ viewLabel[dt.booking.view] }}</span>
+          </div>
+
+          <div class="contact-row">
+            <a class="btn btn--outline small" [href]="'tel:+91' + dt.booking.phone"><app-icon name="phone" /> +91 {{ dt.booking.phone }}</a>
+            <a class="btn small wa" [href]="'https://wa.me/91' + dt.booking.phone" target="_blank" rel="noopener"><app-icon name="whatsapp" /> WhatsApp</a>
+          </div>
+
+          <dl class="facts">
+            <div><dt>Appointment</dt><dd>{{ fmtDate(dt.booking.date) }}, {{ fmtTime(dt.booking.time) }} ({{ dt.booking.minutes ?? 30 }} min)</dd></div>
+            @if (dt.booking.reason || dt.booking.note) {
+              <div><dt>Reason</dt><dd>{{ dt.booking.reason ?? '' }}{{ dt.booking.reason && dt.booking.note ? ' — ' : '' }}{{ dt.booking.note ?? '' }}</dd></div>
+            }
+            <div><dt>Visit</dt><dd>#{{ dt.visitNo }} · {{ dt.total }} total · {{ dt.completed }} completed</dd></div>
+            <div><dt>Booked by</dt><dd>{{ dt.booking.bookedBy === 'doctor' ? 'Clinic' : 'Patient (online)' }} on {{ dt.bookedOn }}</dd></div>
+            @if (dt.booking.completedBy) {
+              <div><dt>Completed</dt><dd>{{ dt.booking.completedBy === 'doctor' ? 'Marked by doctor' : 'Automatically (time over)' }}</dd></div>
+            }
+          </dl>
+
+          @if (dt.recent.length) {
+            <h4 class="hist-title">Other bookings</h4>
+            <ul class="hist">
+              @for (h of dt.recent; track h.id) {
+                <li><span>{{ fmtDate(h.date) }} · {{ fmtTime(h.time) }}</span><span [class]="'badge ' + h.view">{{ viewLabel[h.view] }}</span></li>
+              }
+            </ul>
+          }
+
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <div class="dlg-actions">
+            <button type="button" class="btn btn--outline" (click)="close()">Close</button>
+            @if (dt.booking.view === 'pending') {
+              <button type="button" class="btn btn--danger" (click)="decline()">Decline</button>
+              <button type="button" class="btn btn--navy" (click)="confirm()">Confirm Request</button>
+            } @else if (dt.canComplete) {
+              <button type="button" class="btn btn--navy" (click)="markCompleted()">Mark Completed</button>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+</dialog>

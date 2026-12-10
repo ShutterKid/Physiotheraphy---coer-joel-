@@ -1,0 +1,20 @@
+<div class="container bar">
+  <a class="brand" routerLink="/" fragment="home" (click)="closeMenu()" [attr.aria-label]="clinic.name">
+    <img src="images/logo-mark.svg" alt="" width="46" height="46" />
+    <span>{{ clinic.brand }}</span>
+  </a>
+
+  <button class="burger" type="button" (click)="toggleMenu()"
+          [attr.aria-expanded]="menuOpen()" aria-controls="main-nav" aria-label="Toggle menu">
+    <span></span><span></span><span></span>
+  </button>
+
+  <nav id="main-nav" class="nav">
+    @for (link of links; track link.fragment; let first = $first) {
+      <a routerLink="/" [fragment]="link.fragment" [class.active]="first && onHome()" (click)="closeMenu()">{{ link.label }}</a>
+    }
+    @if (dashboardLink(); as dash) {
+      <a [routerLink]="dash" class="dash-link" [class.active]="!onHome()" (click)="closeMenu()">My Dashboard</a>
+    }
+  </nav>
+</div>

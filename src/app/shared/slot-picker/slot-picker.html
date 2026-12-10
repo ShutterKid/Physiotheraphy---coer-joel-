@@ -1,0 +1,47 @@
+<h2 class="step"><span>{{ firstStep() }}</span> Choose a date</h2>
+<div class="dates">
+  @for (d of days(); track d.key) {
+    <button type="button" class="date" [class.on]="d.key === date()" [disabled]="!d.open" (click)="pickDate(d.key)">
+      <span class="wd">{{ d.weekday }}</span>
+      <strong>{{ d.day }}</strong>
+      <span class="mo">{{ d.month }}</span>
+      <small [class.full]="d.open && !d.free">{{ !d.open ? 'Closed' : d.free ? d.free + ' free' : 'No slots' }}</small>
+    </button>
+  }
+</div>
+
+@if (date(); as dk) {
+  <h2 class="step second"><span>{{ firstStep() + 1 }}</span> Choose a time <small>· {{ fmtDate(dk) }}</small></h2>
+  @if (lunch(); as l) {
+    <p class="lunch"><app-icon name="clock" /> Lunch break: {{ fmtTime(l.start) }} – {{ fmtTime(l.end) }}</p>
+  }
+
+  @if (!slots().length) {
+    <p class="empty">The clinic is closed on this day. Please choose another date.</p>
+  } @else if (!freeCount()) {
+    <p class="empty">No free slots left on this day. Please choose another date.</p>
+  }
+
+  @for (g of slotGroups(); track g.label) {
+    <div class="group">
+      <h3>{{ g.label }}</h3>
+      <div class="slots">
+        @for (s of g.slots; track s.time) {
+          <button type="button" class="slot" [class.on]="s.time === time()" [disabled]="s.state !== 'free'"
+                  (click)="pickTime(s)"
+                  [attr.title]="s.state === 'booked' ? 'Already booked' : s.state === 'past' ? 'Time has passed' : null">
+            {{ fmtTime(s.time) }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (slots().length) {
+    <div class="legend">
+      <span><i class="free"></i> Available</span>
+      <span><i class="sel"></i> Selected</span>
+      <span><i class="taken"></i> Booked / Not available</span>
+    </div>
+  }
+}

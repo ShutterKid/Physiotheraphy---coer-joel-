@@ -1,0 +1,45 @@
+<section class="auth">
+  <div class="auth-card">
+    <aside class="side">
+      <img src="images/logo-mark.svg" alt="" width="56" height="56" />
+      <h2>Book your physiotherapy session</h2>
+      <p>with {{ clinic.doctor }}</p>
+      <ul>
+        <li><app-icon name="check" [stroke]="3" /> Login with your mobile number — no OTP</li>
+        <li><app-icon name="check" [stroke]="3" /> See available time slots instantly</li>
+        <li><app-icon name="check" [stroke]="3" /> Track all your bookings in one place</li>
+      </ul>
+    </aside>
+
+    <form class="form" (submit)="submit($event)" novalidate>
+      <h1>Login</h1>
+      <p class="lead">Enter your mobile number to continue</p>
+
+      <label for="phone">Mobile Number</label>
+      <div class="phone-field" [class.invalid]="error() && !needsName()">
+        <span>+91</span>
+        <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"
+               placeholder="10-digit mobile number" [value]="phone()" (input)="onPhone($event)" />
+      </div>
+
+      @if (needsName()) {
+        <div class="new-user">
+          <p class="hint">Welcome! You're new here — please tell us your name.</p>
+          <label for="name">Full Name</label>
+          <input #nameInput id="name" class="input" type="text" autocomplete="name" maxlength="60"
+                 placeholder="Your full name" [value]="name()" (input)="onName($event)"
+                 [class.invalid]="!!error()" />
+        </div>
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button class="btn btn--navy submit" type="submit">
+        {{ needsName() ? 'Create Account & Continue' : 'Continue' }}
+      </button>
+      <p class="note">No OTP needed. Your number is used only to find your bookings.</p>
+    </form>
+  </div>
+</section>

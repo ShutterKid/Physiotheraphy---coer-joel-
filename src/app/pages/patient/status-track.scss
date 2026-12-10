@@ -1,0 +1,65 @@
+/* Request sent -> Confirmed by doctor -> Visit the clinic */
+$spring: cubic-bezier(.2, 1.6, .4, 1);
+:host {
+  list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative;
+  li {
+    position: relative; display: grid; justify-items: center; gap: 8px; text-align: center;
+    font-size: .85rem; font-weight: 600; color: #a3a9b8;
+    &::before { /* connecting line to the previous step */
+      content: ''; position: absolute; top: 14px; right: 50%; width: 100%; height: 3px; background: var(--line); z-index: 0;
+    }
+    &:first-child::before { display: none; }
+  }
+  .dot {
+    position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--white); border: 3px solid var(--line); font-size: 15px;
+  }
+  li.ok { color: var(--navy); &::before { background: var(--teal); } .dot { background: var(--teal); border-color: var(--teal); color: var(--white); } }
+  li.now {
+    color: var(--violet-700);
+    .dot { border-color: var(--violet); box-shadow: 0 0 0 6px rgba(122, 90, 248, .15); }
+  }
+}
+:host(.big) { max-width: 520px; margin: 30px auto 6px; li { font-size: .92rem; } }
+
+// animations: steps pop in one by one, the line fills and flows, the current step spins
+:host {
+  .dot { color: #c3c8d4; app-icon { display: grid; } }
+  li.now .dot { color: var(--violet); }
+  .dot::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid transparent; opacity: 0; pointer-events: none; }
+  .lbl { animation: rise .45s ease backwards; }
+
+  // line fills left to right; the line into the current step keeps flowing
+  li::before { transform-origin: left center; animation: fill .5s ease backwards; }
+  li.now::before {
+    background: linear-gradient(90deg, var(--teal), var(--violet), var(--teal)); background-size: 200% 100%;
+    animation: fill .5s ease backwards, flow 1.6s linear infinite;
+  }
+
+  // steps pop in; a finished step uses its own animation so it replays the moment the doctor confirms
+  .dot { animation: pop .45s $spring backwards; }
+  li.ok .dot { animation: done .55s $spring backwards; }
+  li.ok .dot::after { border-color: var(--teal); animation: ring .9s ease-out backwards; }
+  // the step in progress: a spinning ring, with a ticking clock or a hopping pin inside
+  li.now .dot { animation: pop .45s $spring backwards; }
+  li.now .dot::after { opacity: 1; border-top-color: var(--violet); animation: spin 1.1s linear infinite; }
+  li.now:nth-child(2) app-icon { animation: tick 1.6s ease-in-out infinite; }
+  li.now:nth-child(3) app-icon { animation: hop 1.4s ease-in-out infinite; }
+
+  // one step after another
+  li:nth-child(1) { .dot, .dot::after { animation-delay: .2s; } .lbl { animation-delay: .3s; } }
+  li:nth-child(2) { &::before { animation-delay: .35s; } .dot, .dot::after { animation-delay: .6s; } .lbl { animation-delay: .7s; } }
+  li:nth-child(3) { &::before { animation-delay: .75s; } .dot, .dot::after { animation-delay: 1s; } .lbl { animation-delay: 1.1s; } }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes done { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes ring { from { opacity: .8; transform: scale(.7); } to { opacity: 0; transform: scale(1.55); } }
+@keyframes flow { to { background-position: -200% 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes tick { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-3px); } }
+
+@media (max-width: 600px) { li { font-size: .76rem; } }

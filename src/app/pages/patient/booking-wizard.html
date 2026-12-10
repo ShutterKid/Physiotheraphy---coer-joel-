@@ -1,0 +1,141 @@
+<section class="card wizard">
+  <header class="wz-head">
+    <button type="button" class="back" (click)="back()">
+      <app-icon name="arrow-left" /> {{ step() === 1 ? 'Dashboard' : 'Back' }}
+    </button>
+    <ol class="steps">
+      @for (s of stepList; track s.n) {
+        <li [class.on]="step() === s.n" [class.done]="step() > s.n">
+          <button type="button" (click)="goStep(s.n)" [disabled]="s.n > step()">
+            <span>@if (step() > s.n) {<app-icon name="check" [stroke]="3" />} @else { {{ s.n }} }</span>{{ s.l }}
+          </button>
+        </li>
+      }
+    </ol>
+  </header>
+  <div class="bar"><i [style.width.%]="(step() - 1) * 50"></i></div>
+
+  @if (bookError()) { <p class="error" role="alert">{{ bookError() }}</p> }
+
+  @switch (step()) {
+    @case (1) {
+      <div class="wz-body">
+        @if (moving(); as m) {
+          <h2>Pick a new day</h2>
+          <p class="lead">Your current visit: <strong>{{ fmtDate(m.date) }} at {{ fmtTime(m.time) }}</strong>. It stays booked until Dr. Joel approves the new time.</p>
+        } @else {
+          <h2>When would you like to come in?</h2>
+          <p class="lead">Choose a day in the next two weeks.</p>
+        }
+        <div class="days">
+          @for (d of days(); track d.key) {
+            <button type="button" class="day" [class.on]="d.key === date()" [disabled]="!d.open || !d.free"
+                    (click)="pickDate(d.key)">
+              <span class="dl">{{ d.label }}</span>
+              <strong>{{ d.day }}</strong>
+              <span class="dm">{{ d.month }}</span>
+              <small [class.none]="!d.open || !d.free">{{ !d.open ? 'Closed' : d.free ? d.free + ' slots' : 'Full' }}</small>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @case (2) {
+      <div class="wz-body">
+        <h2>Pick a time</h2>
+        <p class="lead">
+          {{ longDate(date()!) }} ·
+          <button type="button" class="link" (click)="step.set(1)">change day</button>
+        </p>
+        @if (lunch(); as l) {
+          <p class="note-chip"><app-icon name="lunch" /> Lunch break {{ fmtTime(l.start) }} – {{ fmtTime(l.end) }}</p>
+        }
+        @if (!slotGroups().length) {
+          <p class="list-empty">No free times left on this day. Please choose another day.</p>
+        }
+        @for (g of slotGroups(); track g.label) {
+          <div class="tgroup">
+            <h3>{{ g.label }} <small>{{ g.hint }}</small></h3>
+            <div class="times">
+              @for (t of g.times; track t) {
+                <button type="button" class="time" [class.on]="t === time()" (click)="pickTime(t)">{{ fmtTime(t) }}</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @case (3) {
+      <div class="wz-body confirm-step">
+        <div class="summary">
+          <p class="kicker">{{ moving() ? 'Your new time' : 'Your appointment' }}</p>
+          <div class="sum-main">
+            <div class="cal">
+              <span class="mo">{{ dayParts(date()!).mo }}</span>
+              <strong>{{ dayParts(date()!).day }}</strong>
+              <span class="wd">{{ dayParts(date()!).wd }}</span>
+            </div>
+            <div>
+              <h2>{{ fmtTime(time()!) }}</h2>
+              <p>{{ longDate(date()!) }}</p>
+            </div>
+          </div>
+          <dl>
+            <div><dt><app-icon name="clock" /></dt><dd>{{ slotLen() }} min session</dd></div>
+            <div><dt><app-icon name="user" /></dt><dd>{{ clinic.doctor }}</dd></div>
+            <div><dt><app-icon name="pin" /></dt><dd>COER Joel Clinic, Saibaba Colony, Coimbatore</dd></div>
+          </dl>
+          <div class="sum-edit">
+            <button type="button" class="link light" (click)="step.set(1)">Change day</button>
+            <button type="button" class="link light" (click)="step.set(2)">Change time</button>
+          </div>
+        </div>
+
+        <div class="details">
+          @if (moving(); as m) {
+            <h2>Move your appointment?</h2>
+            <div class="move">
+              <span class="from">{{ fmtDate(m.date) }}<br />{{ fmtTime(m.time) }}</span>
+              <app-icon name="arrow-right" />
+              <span class="to">{{ fmtDate(date()!) }}<br />{{ fmtTime(time()!) }}</span>
+            </div>
+            <label class="note-label" for="note">Reason for the change <small>(optional)</small></label>
+            <textarea id="note" rows="3" maxlength="300" placeholder="E.g. I have to travel that day"
+                      [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+            <div class="how">
+              <app-icon name="check" [stroke]="2.4" />
+              <p>Your current appointment stays booked until <strong>Dr. Joel</strong> approves the new time. You'll see the answer on your dashboard.</p>
+            </div>
+            <button type="button" class="btn btn--navy send" (click)="sendRequest()">
+              Send Reschedule Request <app-icon name="arrow-right" />
+            </button>
+          } @else {
+          <h2>What would you like help with?</h2>
+          <p class="lead">Optional. It helps the doctor prepare for your visit.</p>
+          <div class="reasons">
+            @for (r of reasons; track r.label) {
+              <button type="button" class="reason" [class.on]="reason() === r.label" [attr.aria-pressed]="reason() === r.label"
+                      (click)="toggleReason(r.label)">
+                <app-icon [name]="r.icon" /> {{ r.label }}
+              </button>
+            }
+          </div>
+          <label class="note-label" for="note">Anything else? <small>(optional)</small></label>
+          <textarea id="note" rows="3" maxlength="300" placeholder="E.g. pain in the left knee for 2 weeks"
+                    [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+
+          <div class="how">
+            <app-icon name="check" [stroke]="2.4" />
+            <p>Your request goes to <strong>Dr. Joel</strong> for confirmation. You'll see the approval right here on your dashboard.</p>
+          </div>
+          <button type="button" class="btn btn--navy send" (click)="sendRequest()">
+            Send Booking Request <app-icon name="arrow-right" />
+          </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

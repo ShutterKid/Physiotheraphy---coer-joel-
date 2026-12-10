@@ -1,0 +1,43 @@
+<!-- ===== HERO ===== -->
+<section id="home" class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <h1>COER Joel<br />Physical Therapy<br />&amp; Wellness Clinic</h1>
+      <p>At COER, {{ clinic.doctor }} combines modern physiotherapy with expert care.</p>
+      <a class="btn btn--navy" routerLink="/book-appointment">Make an Appointment</a>
+    </div>
+
+    <div class="hero-photo">
+      <img src="images/dr-joel-patient.webp" alt="{{ clinic.doctor }} helping an elderly patient with a shoulder exercise"
+           width="1340" height="1489" fetchpriority="high" />
+    </div>
+
+    <ul class="hero-stats">
+      @for (s of stats; track s.label) {
+        <li><strong>{{ s.value }}</strong><span>{{ s.label }}</span></li>
+      }
+    </ul>
+  </div>
+</section>
+
+<!-- ===== TREATMENTS CARD ===== -->
+<section id="treatments" class="treat container" aria-labelledby="treat-title">
+  <h2 id="treat-title">We Provide the Best <span class="accent">Physiotherapy Care</span> for Our Patients</h2>
+  <p class="treat-sub">Personalised treatment for pain, injury and recovery</p>
+
+  <div class="treat-nav">
+    <button type="button" class="arrow" (click)="scrollTreatments(-1)" [disabled]="!canPrev()" aria-label="Previous">
+      <app-icon name="arrow-left" />
+    </button>
+    <span class="rule"></span>
+    <button type="button" class="arrow" (click)="scrollTreatments(1)" [disabled]="!canNext()" aria-label="Next">
+      <app-icon name="arrow-right" />
+    </button>
+  </div>
+
+  <ul class="treat-track" #track (scroll)="updateArrows()">
+    @for (t of treatments; track t.title) {
+      <li><app-icon [name]="t.icon" [stroke]="1.8" /><span>{{ t.title }}</span></li>
+    }
+  </ul>
+</section>

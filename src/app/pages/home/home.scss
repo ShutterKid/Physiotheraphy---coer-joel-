@@ -1,0 +1,154 @@
+:host { display: block; }
+.accent { color: var(--teal); }
+
+/* ===== HERO ===== */
+.hero {
+  position: relative;
+  background: var(--teal) url('/images/contours.svg') center / cover no-repeat;
+  padding-top: 92px;
+  scroll-margin-top: 0;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 170px;
+  align-items: end;
+  min-height: 720px;
+}
+
+.hero-copy {
+  align-self: center;
+  padding: 40px 0 150px 3%;
+
+  h1 { font-size: clamp(2.2rem, 3.7vw, 3.2rem); white-space: nowrap; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 26px; }
+  p { font-size: 1.1rem; color: var(--navy); max-width: 440px; margin-bottom: 40px; opacity: .9; }
+}
+
+/* Background-free cut-out photo: sits directly on the teal, no tint or fading */
+.hero-photo {
+  align-self: end;
+  margin-left: -10%;
+  img {
+    width: 100%;
+    max-height: 640px;
+    object-fit: contain;
+    object-position: bottom;
+  }
+}
+
+.hero-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 170px;
+  align-self: center;
+  display: grid;
+  gap: 40px;
+  text-align: center;
+  li { display: grid; }
+  strong { font-family: var(--font-head); font-size: 2.2rem; color: var(--navy); line-height: 1.1; }
+  span { color: var(--navy); font-size: .95rem; opacity: .85; }
+}
+
+/* ===== TREATMENTS CARD ===== */
+.treat {
+  position: relative;
+  z-index: 2;
+  margin-top: -110px;
+  background: var(--white);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 48px 48px 44px;
+  text-align: center;
+  width: min(1130px, 100% - 40px);
+  scroll-margin-top: 100px;
+  margin-bottom: 90px;
+
+  h2 { font-size: clamp(1.4rem, 2.6vw, 2.1rem); margin-bottom: 10px; }
+}
+.treat-sub { color: var(--muted); font-size: 1.05rem; }
+
+.treat-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 30px 0 22px;
+  .rule { flex: 1; height: 1px; background: var(--line); }
+}
+.arrow {
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--teal);
+  font-size: 26px;
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background .2s, color .2s;
+  &:hover:not(:disabled) { background: var(--teal); color: var(--white); }
+  &:disabled { color: #b7bdcc; cursor: default; box-shadow: none; }
+}
+
+.treat-track {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 5 * 12px) / 6);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+
+  li {
+    scroll-snap-align: start;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 14px;
+    padding: 18px 8px;
+    border-radius: 14px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--ink);
+    transition: background .2s, transform .2s;
+    &:hover { background: var(--teal-50); transform: translateY(-3px); }
+  }
+  app-icon { font-size: 54px; color: var(--navy); transition: color .2s; }
+  li:hover app-icon { color: var(--teal-600); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1100px) {
+  .hero-grid { grid-template-columns: 1fr 1fr; }
+  .hero-copy { grid-row: 1; padding-bottom: 24px; align-self: end; }
+  .hero-photo { grid-column: 2; grid-row: 1 / span 2; }
+  .hero-stats {
+    grid-column: 1; grid-row: 2; align-self: start;
+    display: flex; gap: 28px; padding: 8px 0 150px 3%; text-align: left;
+    strong { font-size: 1.8rem; } span { font-size: .85rem; }
+  }
+  .treat-track { grid-auto-columns: calc((100% - 3 * 12px) / 4); }
+}
+
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; min-height: 0; text-align: center; }
+  .hero-copy { padding: 40px 0 10px; grid-row: auto; p { margin-inline: auto; } h1 { white-space: normal; } }
+  .hero-photo { margin: 0 auto; max-width: 440px; grid-column: auto; grid-row: auto; }
+  .hero-stats {
+    grid-column: auto; grid-row: auto; text-align: center;
+    display: flex; justify-content: center; gap: 28px; padding: 0 0 20px;
+    strong { font-size: 1.7rem; } span { font-size: .8rem; }
+  }
+  .hero { padding-bottom: 100px; }
+  .treat { padding: 36px 22px; }
+  .treat-track { grid-auto-columns: calc((100% - 2 * 12px) / 3); }
+}
+
+@media (max-width: 600px) {
+  .section { padding: 72px 0; }
+  .hero-stats { gap: 16px; }
+  .treat-track { grid-auto-columns: calc((100% - 12px) / 2); }
+}

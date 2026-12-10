@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "patients": {
+      ".read": true,
+      "$phone": {
+        ".write": "$phone.matches(/^[6-9][0-9]{9}$/) && newData.exists()",
+        ".validate": "newData.child('phone').val() === $phone && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('createdAt').isString()"
+      }
+    },
+
+    "bookings": {
+      ".read": true,
+      "$id": {
+        ".write": "newData.exists()",
+        ".validate": "newData.child('id').val() === $id && newData.child('phone').val().matches(/^[6-9][0-9]{9}$/) && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('date').val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.child('time').val().matches(/^[0-9]{2}:[0-9]{2}$/) && newData.child('status').val().matches(/^(pending|confirmed|declined|cancelled|expired|completed)$/) && newData.child('bookedBy').val().matches(/^(patient|doctor)$/)",
+        "note": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "doctorNote": { ".validate": "newData.isString() && newData.val().length <= 300" }
+      }
+    },
+
+    "settings": {
+      "schedule": {
+        ".read": true,
+        ".write": "newData.exists()",
+        ".validate": "newData.child('slotMinutes').isNumber() && newData.child('days').hasChildren(['0', '1', '2', '3', '4', '5', '6'])"
+      }
+    }
+  }
+}

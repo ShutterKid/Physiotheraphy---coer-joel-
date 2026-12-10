@@ -1,0 +1,224 @@
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="container hero-in">
+    <div class="greet">
+      <p class="hi">{{ greeting() }},</p>
+      <h1>{{ firstName() }}</h1>
+      <p class="tag">Your physiotherapy, simply booked.</p>
+    </div>
+    <div class="me">
+      <span class="avatar" aria-hidden="true">{{ user().name.charAt(0) }}</span>
+      <div class="me-txt">
+        <strong>{{ user().name }}</strong>
+        <span>+91 {{ user().phone }}</span>
+      </div>
+      <button type="button" class="logout" (click)="logout()">Logout</button>
+    </div>
+  </div>
+</section>
+
+<main class="container main">
+  <!-- ===== DOCTOR'S ANSWERS ===== -->
+  @if (notices().length && view() === 'home') {
+    <div class="notices" role="status">
+      @for (n of notices(); track n.id) {
+        <div class="notice" [class.declined]="n.bad">
+          <span class="n-ico"><app-icon [name]="n.bad ? 'close' : 'check'" [stroke]="2.6" /></span>
+          <div class="n-txt"><strong>{{ n.title }}</strong><span>{{ n.text }}</span></div>
+          @if (n.rebook) {
+            <button type="button" class="btn btn--navy small" (click)="dismissNotices(); startBooking()">Book Another Time</button>
+          }
+        </div>
+      }
+      <button type="button" class="got-it" (click)="dismissNotices()">Got it</button>
+    </div>
+  }
+
+  @if (flash() && view() === 'home') {
+    <p class="flash" role="status"><app-icon name="check" [stroke]="2.6" /> {{ flash() }}</p>
+  }
+
+  @switch (view()) {
+    <!-- =============== HOME =============== -->
+    @case ('home') {
+      <div class="top-grid">
+        <!-- next visit -->
+        <section class="card spotlight">
+          @if (next(); as nb) {
+            <p class="kicker">Your next visit</p>
+            <div class="spot">
+              <div class="cal" [class.wait]="nb.view === 'pending'">
+                <span class="mo">{{ dayParts(nb.date).mo }}</span>
+                <strong>{{ dayParts(nb.date).day }}</strong>
+                <span class="wd">{{ dayParts(nb.date).wd }}</span>
+              </div>
+              <div class="spot-txt">
+                <h2>{{ longDate(nb.date) }}</h2>
+                <p class="t"><app-icon name="clock" /> {{ fmtTime(nb.time) }} · {{ nb.minutes ?? slotLen() }} min session</p>
+                <p class="doc">with {{ clinic.doctor }}</p>
+                @if (nb.reason) { <span class="reason-tag">{{ nb.reason }}</span> }
+              </div>
+            </div>
+
+            <ol app-status-track [view]="nb.view" [attr.aria-label]="'Status: ' + viewLabel[nb.view]"></ol>
+
+            @if (nb.view === 'pending') {
+              <p class="hint wait"><span class="pulse"></span>
+                Waiting for Dr. Joel to confirm. This page updates by itself as soon as it's approved.</p>
+              <p class="lock"><app-icon name="lock" /> You can cancel or reschedule once Dr. Joel confirms.</p>
+            } @else if (nb.change; as c) {
+              <p class="hint wait"><span class="pulse"></span>
+                {{ c.type === 'cancel' ? 'You asked to cancel this visit.' : 'You asked to move this visit to ' + fmtDate(c.date!) + ' at ' + fmtTime(c.time!) + '.' }}
+                Waiting for Dr. Joel's approval. Until then, it stays booked.</p>
+              <div class="spot-actions">
+                <a class="btn btn--outline small" [href]="clinic.directions" target="_blank" rel="noopener"><app-icon name="pin" /> Get Directions</a>
+                <button type="button" class="link" (click)="withdraw(nb.id)">Keep my appointment as it is</button>
+              </div>
+            } @else {
+              <p class="hint ok">You're all set! Please arrive 10 minutes early.</p>
+              @if (cancelling() === nb.id) {
+                <div class="ask-box">
+                  <strong>Ask Dr. Joel to cancel this visit?</strong>
+                  <textarea class="input" rows="2" maxlength="300" placeholder="Reason (optional)" aria-label="Reason for cancelling"
+                            [value]="cancelNote()" (input)="cancelNote.set($any($event.target).value)"></textarea>
+                  <div class="spot-actions">
+                    <button type="button" class="btn btn--outline small" (click)="cancelling.set(null)">Keep It</button>
+                    <button type="button" class="btn btn--danger small" (click)="sendCancel(nb.id)">Send Cancel Request</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="spot-actions">
+                  <a class="btn btn--outline small" [href]="clinic.directions" target="_blank" rel="noopener"><app-icon name="pin" /> Get Directions</a>
+                  @if (nb.view === 'upcoming') {
+                    <button type="button" class="btn btn--outline small" (click)="startReschedule(nb)"><app-icon name="calendar" /> Reschedule</button>
+                    <button type="button" class="btn btn--danger small" (click)="askCancel(nb.id)">Cancel</button>
+                  }
+                </div>
+              }
+            }
+            @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+          } @else {
+            <div class="empty">
+              <div class="empty-art"><app-icon name="calendar" /></div>
+              <h2>No upcoming visits</h2>
+              <p>Pick a day and time that suits you. It takes less than a minute.</p>
+              <button type="button" class="btn btn--navy" (click)="startBooking()">Book a Session <app-icon name="arrow-right" /></button>
+            </div>
+          }
+        </section>
+
+        <!-- quick actions -->
+        <aside class="side">
+          <button type="button" class="book-cta" (click)="startBooking()">
+            <span class="cta-ico"><app-icon name="calendar" /></span>
+            <span class="cta-txt"><strong>Book a Session</strong><small>Choose your day &amp; time</small></span>
+            <app-icon class="cta-arrow" name="arrow-right" />
+          </button>
+
+          <div class="stats">
+            <div><strong>{{ upcoming().length }}</strong><span>Upcoming</span></div>
+            <div><strong>{{ visitsDone() }}</strong><span>Visits done</span></div>
+          </div>
+
+          <div class="card contact">
+            <h3>Need help?</h3>
+            <a [href]="clinic.phoneLink"><span class="c-ico"><app-icon name="phone" /></span><span>Call clinic<small>{{ clinic.phoneDisplay }}</small></span></a>
+            <a [href]="clinic.whatsappLink" target="_blank" rel="noopener"><span class="c-ico wa"><app-icon name="whatsapp" /></span><span>WhatsApp<small>Quick replies</small></span></a>
+            <a [href]="clinic.directions" target="_blank" rel="noopener"><span class="c-ico"><app-icon name="pin" /></span><span>Directions<small>Saibaba Colony, Coimbatore</small></span></a>
+          </div>
+        </aside>
+      </div>
+
+      <!-- all appointments -->
+      <section class="card list">
+        <div class="list-head">
+          <h2>My Appointments</h2>
+          <div class="seg" role="tablist">
+            <button type="button" role="tab" [class.on]="listTab() === 'upcoming'" [attr.aria-selected]="listTab() === 'upcoming'"
+                    (click)="listTab.set('upcoming')">Upcoming <span>{{ upcoming().length }}</span></button>
+            <button type="button" role="tab" [class.on]="listTab() === 'history'" [attr.aria-selected]="listTab() === 'history'"
+                    (click)="listTab.set('history')">History <span>{{ history().length }}</span></button>
+          </div>
+        </div>
+
+        @if (actionError() && !next()) { <p class="error" role="alert">{{ actionError() }}</p> }
+        @if (!list().length) {
+          <p class="list-empty">
+            {{ listTab() === 'upcoming' ? 'No upcoming appointments.' : 'Your past visits will show up here.' }}
+          </p>
+        } @else {
+          <ul class="appts">
+            @for (b of list(); track b.id) {
+              <li [class]="'appt ' + b.view">
+                <div class="mini-cal">
+                  <span>{{ dayParts(b.date).mo }}</span>
+                  <strong>{{ dayParts(b.date).day }}</strong>
+                </div>
+                <div class="appt-txt">
+                  <strong>{{ dayParts(b.date).wd }}, {{ fmtTime(b.time) }}</strong>
+                  <span>
+                    {{ b.minutes ?? slotLen() }} min{{ b.reason ? ' · ' + b.reason : '' }}{{ b.bookedBy === 'doctor' ? ' · Booked by clinic' : '' }}{{ b.cancelledBy === 'doctor' ? ' · Cancelled by clinic' : '' }}{{ b.changeResult?.fromDate && b.view !== 'cancelled' ? ' · Moved from ' + (b.changeResult!.fromDate === b.date ? fmtTime(b.changeResult!.fromTime!) : fmtDate(b.changeResult!.fromDate!)) : '' }}
+                  </span>
+                  @if (b.view === 'declined' && b.doctorNote) { <span class="dnote">“{{ b.doctorNote }}”</span> }
+                </div>
+                <span [class]="'pill ' + b.view">{{ viewLabel[b.view] }}</span>
+                @if (b.change) {
+                  <span class="pill pending">{{ b.change.type === 'cancel' ? 'Cancel requested' : 'Move requested' }}</span>
+                  <button type="button" class="link muted" (click)="withdraw(b.id)">Withdraw</button>
+                } @else if (b.view === 'upcoming') {
+                  @if (rowCancelling() === b.id) {
+                    <span class="row-ask">
+                      <button type="button" class="link" (click)="rowCancelling.set(null)">Keep</button>
+                      <button type="button" class="btn btn--danger small" (click)="sendCancel(b.id)">Ask to cancel</button>
+                    </span>
+                  } @else {
+                    <span class="row-ask">
+                      <button type="button" class="link muted" (click)="startReschedule(b)">Reschedule</button>
+                      <button type="button" class="link muted" (click)="askCancel(b.id, true)">Cancel</button>
+                    </span>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <!-- =============== BOOKING WIZARD =============== -->
+    @case ('book') {
+      <app-booking-wizard [moving]="moving()" (sent)="onSent($event)" (exit)="leaveWizard()" />
+    }
+
+    <!-- =============== REQUEST SENT =============== -->
+    @case ('sent') {
+      <section class="card sent">
+        @if (sent(); as s) {
+          @if (s.view === 'pending') {
+            <div class="burst"><app-icon name="check" [stroke]="3" /></div>
+            <h2>Request sent!</h2>
+            <p class="lead">We've sent your request for <strong>{{ longDate(s.date) }} at {{ fmtTime(s.time) }}</strong> to Dr. Joel.</p>
+          } @else if (s.view === 'upcoming' || s.view === 'ongoing') {
+            <div class="burst ok"><app-icon name="check" [stroke]="3" /></div>
+            <h2>You're confirmed!</h2>
+            <p class="lead">Dr. Joel approved your visit on <strong>{{ longDate(s.date) }} at {{ fmtTime(s.time) }}</strong>. See you soon!</p>
+          } @else {
+            <div class="burst no"><app-icon name="close" [stroke]="3" /></div>
+            <h2>{{ viewLabel[s.view] }}</h2>
+            <p class="lead">This request is no longer active. Please choose another time.</p>
+          }
+
+          <ol app-status-track class="big" [view]="s.view"></ol>
+
+          @if (s.view === 'pending') {
+            <p class="hint wait"><span class="pulse"></span> You'll see the confirmation here. No need to refresh.</p>
+          }
+        }
+        <div class="sent-actions">
+          <button type="button" class="btn btn--navy" (click)="goHome()">Go to My Dashboard</button>
+          <button type="button" class="btn btn--outline" (click)="startBooking()">Book Another</button>
+        </div>
+      </section>
+    }
+  }
+</main>
