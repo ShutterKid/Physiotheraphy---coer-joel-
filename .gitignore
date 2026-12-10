@@ -43,11 +43,9 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
-# Firebase
-.firebase/
-firebase-debug.log
-firebase-debug.*.log
-database-debug.log
 
 # Angular cache
 /.angular
+
+# Film source material (reference photo, prompts) is kept out of git and the site
+/film-source

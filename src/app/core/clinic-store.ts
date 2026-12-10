@@ -1,23 +1,22 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { initializeApp } from 'firebase/app';
-import { Database, getDatabase, onValue, ref, update } from 'firebase/database';
+import { createClient, RealtimePostgresChangesPayload, SupabaseClient } from '@supabase/supabase-js';
 import {
   bookingEnd, bookingStart, formatDate, formatTime, fromDateKey, fromMinutes, isActiveBooking, toDateKey, toMinutes,
 } from './date-utils';
-import { FIREBASE_CONFIG, isFirebaseConfigured, PATHS } from './firebase-config';
 import { BoardSlot, Booking, ChangeRequest, DaySchedule, Patient, Role, Schedule, Slot, TimeRange } from './models';
+import { isSupabaseConfigured, SCHEDULE_KEY, SUPABASE_KEY, SUPABASE_URL, TABLES } from './supabase-config';
 
 /**
  * Single place where clinic data is read and written — the pages use its methods, not the storage.
  *
- * Data lives in Firebase Realtime Database:
- *   patients/{phone}      one entry per patient
- *   bookings/{id}         one entry per booking
- *   settings/schedule     weekly hours, slot length and per-date lunch breaks
- * Live listeners keep an in-memory copy (a signal) up to date on every open tab and device,
- * so reads stay instant; each change writes only the entries it touched.
+ * Data lives in Supabase (Postgres), see supabase/schema.sql:
+ *   patients          one row per patient (key: phone)
+ *   bookings          one row per booking (key: id)
+ *   settings          row 'schedule': weekly hours, slot length and per-date lunch breaks
+ * Supabase Realtime keeps an in-memory copy (a signal) up to date on every open tab and device,
+ * so reads stay instant; each change writes only the rows it touched.
  *
- * Until firebase-config.ts is filled in, data is kept in the browser (localStorage) as before.
+ * Until supabase-config.ts is filled in, data is kept in the browser (localStorage) as before.
  * The first time the app connects to an empty database, that browser data is uploaded.
  */
 const STORAGE_KEY = 'coer-joel-data-v1';
@@ -94,21 +93,16 @@ function normalizeSchedule(s: Partial<Schedule> | undefined): Schedule {
 
 const byCreated = <T extends { createdAt: string }>(a: T, b: T) => a.createdAt.localeCompare(b.createdAt);
 
-/** Realtime Database cannot store undefined (and drops nulls), so optional fields that are unset are left out. */
+/** Drops undefined fields (and copies), so only set values are stored in jsonb. */
 const clean = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
-/** Realtime Database removes null values, so "no lunch break" is saved as false and turned back into null on read. */
 function encodeSchedule(s: Schedule): object {
-  return clean({
-    ...s,
-    days: s.days.map((d) => ({ ...d, lunch: d.lunch ?? false })),
-    lunchOverrides: Object.fromEntries(Object.entries(s.lunchOverrides ?? {}).map(([k, v]) => [k, v ?? false])),
-  });
+  return clean({ ...s, lunchOverrides: s.lunchOverrides ?? {} });
 }
 
 function decodeSchedule(raw: any): Schedule | undefined {
   if (!raw) return undefined;
-  // Arrays come back as arrays when keys are 0..6, but may come back as objects — accept both.
+  // Data copied from Firebase saved "no lunch break" as false (Firebase dropped nulls) — read it as null.
   const days = (Array.isArray(raw.days) ? raw.days : Object.values(raw.days ?? {})).map((d: any) => ({
     ...d,
     lunch: d.lunch === false ? null : d.lunch,
@@ -119,24 +113,94 @@ function decodeSchedule(raw: any): Schedule | undefined {
   return normalizeSchedule({ ...raw, days, lunchOverrides });
 }
 
+// ---------- database rows ⇄ app objects (columns are snake_case, see supabase/schema.sql) ----------
+type Row = Record<string, any>;
+
+/** Postgres returns times as "2026-12-09T10:15:00.12+00:00"; the app compares ISO strings, so use one format. */
+const iso = (t: string) => new Date(t).toISOString();
+const opt = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
+
+const patientFromRow = (r: Row): Patient => ({ phone: r['phone'], name: r['name'], createdAt: iso(r['created_at']) });
+const patientToRow = (p: Patient): Row => ({ phone: p.phone, name: p.name, created_at: p.createdAt });
+
+function bookingFromRow(r: Row): Booking {
+  return normalizeBooking({
+    id: r['id'],
+    phone: r['phone'],
+    name: r['name'],
+    date: r['date'],
+    time: r['time'],
+    minutes: opt(r['minutes']),
+    status: r['status'],
+    bookedBy: r['booked_by'],
+    createdAt: iso(r['created_at']),
+    completedBy: opt(r['completed_by']),
+    reason: opt(r['reason']),
+    note: opt(r['note']),
+    decidedAt: r['decided_at'] ? iso(r['decided_at']) : undefined,
+    doctorNote: opt(r['doctor_note']),
+    patientSeen: opt(r['patient_seen']),
+    change: opt(r['change']),
+    changeResult: opt(r['change_result']),
+    cancelledBy: opt(r['cancelled_by']),
+  });
+}
+
+/** Every column is sent, so a field the app cleared (e.g. a withdrawn change request) is cleared in the row too. */
+function bookingToRow(b: Booking): Row {
+  return {
+    id: b.id,
+    phone: b.phone,
+    name: b.name,
+    date: b.date,
+    time: b.time,
+    minutes: b.minutes ?? null,
+    status: b.status,
+    booked_by: b.bookedBy,
+    created_at: b.createdAt,
+    completed_by: b.completedBy ?? null,
+    reason: b.reason ?? null,
+    note: b.note ?? null,
+    decided_at: b.decidedAt ?? null,
+    doctor_note: b.doctorNote ?? null,
+    patient_seen: b.patientSeen ?? null,
+    change: b.change ? clean(b.change) : null,
+    change_result: b.changeResult ? clean(b.changeResult) : null,
+    cancelled_by: b.cancelledBy ?? null,
+  };
+}
+
+const scheduleRow = (s: Schedule): Row => ({ key: SCHEDULE_KEY, value: encodeSchedule(s), updated_at: new Date().toISOString() });
+
+/** Replaces (or with null removes) one entry of a list, keeping it sorted by createdAt. */
+function replaceIn<T extends { createdAt: string }>(list: T[], same: (x: T) => boolean, item: T | null): T[] {
+  const rest = list.filter((x) => !same(x));
+  return item ? [...rest, item].sort(byCreated) : rest;
+}
+
+type Change = RealtimePostgresChangesPayload<Row>;
+
 @Injectable({ providedIn: 'root' })
 export class ClinicStore {
   private readonly data = signal<ClinicData>(emptyData());
-  private db: Database | null = null;
+  private client: SupabaseClient | null = null;
+  /** Live changes that arrive while a full load is running; applied on top of it when it finishes. */
+  private queued: Change[] | null = null;
+  private loadSeq = 0;
 
   readonly patients = computed(() => this.data().patients);
   readonly bookings = computed(() => this.data().bookings);
   readonly schedule = computed(() => this.data().schedule);
 
-  /** true once the data has been loaded (from Firebase, or from the browser when Firebase is not set up). */
+  /** true once the data has been loaded (from Supabase, or from the browser when Supabase is not set up). */
   readonly ready = signal(false);
-  /** Where data is kept: 'firebase' or 'browser'. */
-  readonly backend: 'firebase' | 'browser' = isFirebaseConfigured() ? 'firebase' : 'browser';
-  /** Last error reading or writing Firebase, or null. */
+  /** Where data is kept: 'supabase' or 'browser'. */
+  readonly backend: 'supabase' | 'browser' = isSupabaseConfigured() ? 'supabase' : 'browser';
+  /** Last error reading or writing Supabase, or null. */
   readonly syncError = signal<string | null>(null);
 
   constructor() {
-    if (this.backend === 'firebase') {
+    if (this.backend === 'supabase') {
       this.connect();
     } else {
       this.data.set(this.loadLocal());
@@ -551,85 +615,134 @@ export class ClinicStore {
   private save(d: ClinicData) {
     const prev = this.data();
     this.data.set(d);
-    if (!this.db) {
+    if (!this.client) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
       return;
     }
     const oldPatients = new Set(prev.patients), oldBookings = new Set(prev.bookings);
-    const writes: Record<string, object> = {};
-    for (const p of d.patients) if (!oldPatients.has(p)) writes[`${PATHS.patients}/${p.phone}`] = clean(p);
-    for (const b of d.bookings) if (!oldBookings.has(b)) writes[`${PATHS.bookings}/${b.id}`] = clean(b);
-    if (d.schedule !== prev.schedule) writes[PATHS.schedule] = encodeSchedule(d.schedule);
-    // One update() writes every changed entry together (each path is replaced as a whole).
-    if (Object.keys(writes).length) update(ref(this.db), writes).catch((e) => this.fail('save', e));
+    const patients = d.patients.filter((p) => !oldPatients.has(p)).map(patientToRow);
+    const bookings = d.bookings.filter((b) => !oldBookings.has(b)).map(bookingToRow);
+    const jobs: PromiseLike<{ error: unknown }>[] = [];
+    if (patients.length) jobs.push(this.client.from(TABLES.patients).upsert(patients));
+    if (bookings.length) jobs.push(this.client.from(TABLES.bookings).upsert(bookings));
+    if (d.schedule !== prev.schedule) jobs.push(this.client.from(TABLES.settings).upsert(scheduleRow(d.schedule)));
+    // Each changed row is written as a whole (upsert = insert, or replace when it exists).
+    Promise.all(jobs)
+      .then((results) => {
+        const failed = results.find((r) => r.error);
+        if (failed) throw failed.error;
+      })
+      .catch((e) => this.fail('save', e));
   }
 
   private connect() {
-    const app = initializeApp(FIREBASE_CONFIG);
-    const db = getDatabase(app);
-    this.db = db;
+    const client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      // There is no Supabase sign-in (login is by phone number), so nothing to keep.
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    this.client = client;
 
-    const loaded = { patients: false, bookings: false, schedule: false };
-    let scheduleExists = false;
-    const markLoaded = (part: keyof typeof loaded) => {
-      loaded[part] = true;
-      if (!this.ready() && loaded.patients && loaded.bookings && loaded.schedule) {
+    const onChange = (e: Change) => (this.queued ? this.queued.push(e) : this.apply(e));
+    client
+      .channel('clinic-data')
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLES.patients }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLES.bookings }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: TABLES.settings }, onChange)
+      .subscribe((status, err) => {
+        // Load again every time live updates (re)connect, so changes missed while offline show up.
+        if (status === 'SUBSCRIBED') this.loadAll();
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') this.fail('connect for live updates', err ?? status);
+      });
+    this.loadAll();
+  }
+
+  /** Reads every table and replaces the in-memory copy. */
+  private async loadAll() {
+    const client = this.client!;
+    const seq = ++this.loadSeq;
+    this.queued = [];
+    try {
+      const [patientRows, bookingRows, settings] = await Promise.all([
+        this.fetchAll(TABLES.patients, 'phone'),
+        this.fetchAll(TABLES.bookings, 'id'),
+        client.from(TABLES.settings).select('value').eq('key', SCHEDULE_KEY).maybeSingle(),
+      ]);
+      if (settings.error) throw settings.error;
+      if (seq !== this.loadSeq) return; // a newer load is running and will finish the job
+      const events = this.queued ?? [];
+      this.queued = null;
+      const scheduleExists = !!settings.data;
+      this.data.set({
+        patients: patientRows.map(patientFromRow).sort(byCreated),
+        bookings: bookingRows.map(bookingFromRow).sort(byCreated),
+        schedule: decodeSchedule(settings.data?.value) ?? structuredClone(DEFAULT_SCHEDULE),
+      });
+      for (const e of events) this.apply(e);
+      this.syncError.set(null);
+      if (!this.ready()) {
         this.ready.set(true);
         this.firstSync(scheduleExists);
         this.autoUpdate();
       }
-    };
+    } catch (e) {
+      if (seq !== this.loadSeq) return;
+      this.queued = null;
+      this.fail('load clinic data', e);
+      if (!this.ready()) setTimeout(() => seq === this.loadSeq && this.loadAll(), 5000); // retry the first load
+    }
+  }
 
-    onValue(
-      ref(db, PATHS.patients),
-      (snap) => {
-        const patients = Object.values((snap.val() ?? {}) as Record<string, Patient>).sort(byCreated);
-        this.data.update((d) => ({ ...d, patients }));
-        markLoaded('patients');
-      },
-      (e) => this.fail('read patients', e),
-    );
-    onValue(
-      ref(db, PATHS.bookings),
-      (snap) => {
-        const bookings = Object.values((snap.val() ?? {}) as Record<string, Booking>).map(normalizeBooking).sort(byCreated);
-        this.data.update((d) => ({ ...d, bookings }));
-        markLoaded('bookings');
-      },
-      (e) => this.fail('read bookings', e),
-    );
-    onValue(
-      ref(db, PATHS.schedule),
-      (snap) => {
-        scheduleExists = snap.exists();
-        this.data.update((d) => ({ ...d, schedule: decodeSchedule(snap.val()) ?? structuredClone(DEFAULT_SCHEDULE) }));
-        markLoaded('schedule');
-      },
-      (e) => this.fail('read schedule', e),
-    );
+  /** All rows of a table, 1000 at a time (the most Supabase returns in one request). */
+  private async fetchAll(table: string, key: string): Promise<Row[]> {
+    const rows: Row[] = [];
+    const page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data, error } = await this.client!.from(table).select('*').order(key).range(from, from + page - 1);
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < page) return rows;
+    }
+  }
+
+  /** Applies one live change from the database to the in-memory copy. */
+  private apply(e: Change) {
+    const removed = e.eventType === 'DELETE';
+    const row = (removed ? e.old : e.new) as Row;
+    if (e.table === TABLES.patients) {
+      const item = removed ? null : patientFromRow(row);
+      this.data.update((d) => ({ ...d, patients: replaceIn(d.patients, (p) => p.phone === row['phone'], item) }));
+    } else if (e.table === TABLES.bookings) {
+      const item = removed ? null : bookingFromRow(row);
+      this.data.update((d) => ({ ...d, bookings: replaceIn(d.bookings, (b) => b.id === row['id'], item) }));
+    } else if (e.table === TABLES.settings && row['key'] === SCHEDULE_KEY) {
+      const schedule = (!removed && decodeSchedule(row['value'])) || structuredClone(DEFAULT_SCHEDULE);
+      this.data.update((d) => ({ ...d, schedule }));
+    }
   }
 
   /**
    * Runs once after the first load. On an empty database, uploads the data this browser kept
-   * before Firebase was set up; otherwise just makes sure settings/schedule exists.
+   * before Supabase was set up; otherwise just makes sure the schedule row exists.
    */
   private async firstSync(scheduleExists: boolean) {
-    const db = this.db!;
+    const client = this.client!;
     const d = this.data();
     const local = localStorage.getItem(STORAGE_KEY) ? this.loadLocal() : null;
     const empty = !scheduleExists && !d.patients.length && !d.bookings.length;
+    const check = ({ error }: { error: unknown }) => {
+      if (error) throw error;
+    };
     try {
       if (empty && local) {
-        const writes: Record<string, object> = { [PATHS.schedule]: encodeSchedule(local.schedule) };
-        for (const p of local.patients) writes[`${PATHS.patients}/${p.phone}`] = clean(p);
-        for (const b of local.bookings) writes[`${PATHS.bookings}/${b.id}`] = clean(b);
-        await update(ref(db), writes);
+        if (local.patients.length) check(await client.from(TABLES.patients).upsert(local.patients.map(patientToRow)));
+        if (local.bookings.length) check(await client.from(TABLES.bookings).upsert(local.bookings.map(bookingToRow)));
+        check(await client.from(TABLES.settings).upsert(scheduleRow(local.schedule)));
         // keep a copy, but stop treating it as unsent data
         localStorage.setItem(STORAGE_KEY + '-uploaded', localStorage.getItem(STORAGE_KEY)!);
         localStorage.removeItem(STORAGE_KEY);
-        console.info(`Uploaded ${local.patients.length} patients and ${local.bookings.length} bookings to Firebase.`);
+        console.info(`Uploaded ${local.patients.length} patients and ${local.bookings.length} bookings to Supabase.`);
       } else if (!scheduleExists) {
-        await update(ref(db), { [PATHS.schedule]: encodeSchedule(d.schedule) });
+        check(await client.from(TABLES.settings).upsert(scheduleRow(d.schedule)));
       }
     } catch (e) {
       this.fail('upload saved data', e);
@@ -637,12 +750,13 @@ export class ClinicStore {
   }
 
   private fail(what: string, e: unknown) {
-    const msg = `Could not ${what}: ${e instanceof Error ? e.message : String(e)}`;
+    const detail = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+    const msg = `Could not ${what}: ${detail}`;
     console.error(msg, e);
     this.syncError.set(msg);
   }
 
-  /** Data saved in this browser (used when Firebase is not set up, and for the first upload). */
+  /** Data saved in this browser (used when Supabase is not set up, and for the first upload). */
   private loadLocal(): ClinicData {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
