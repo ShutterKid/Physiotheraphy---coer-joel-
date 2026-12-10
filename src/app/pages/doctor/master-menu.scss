@@ -227,6 +227,17 @@
   .weekly app-weekly-hours { padding: 16px; }
 }
 @media (max-width: 480px) {
+  /* 4 small boxes per row; free and past boxes show just the time (colours explain the rest, see the key) */
+  .grid { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px; }
+  .box {
+    min-height: 46px; padding: 7px 6px; border-radius: 10px; align-items: center; justify-content: center; text-align: center;
+    .time { font-size: .78rem; white-space: nowrap; }
+    .label { font-size: .68rem; }
+    &.free .label, &.past .label { display: none; }
+    &.booked .label, &.lunch .label { max-width: 100%; }
+    .lock, .corner { display: none; }
+  }
+  .day-head { padding: 12px 14px; }
   .choices, .two { grid-template-columns: 1fr; }
   .facts div { grid-template-columns: 1fr; gap: 2px; }
   .dlg-actions .btn { flex: 1; justify-content: center; }

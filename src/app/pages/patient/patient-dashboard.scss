@@ -291,10 +291,35 @@ $spring: cubic-bezier(.2, 1.6, .4, 1);
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .top-grid { grid-template-columns: 1fr; }
+  /* One column: next visit → my appointments → booking & help, so the list is not buried under the help links. */
+  .main { display: flex; flex-direction: column; gap: 16px; }
+  .top-grid { display: contents; }
+  .notices, .flash, .list { margin: 0; }
+  .spotlight { order: 1; }
+  .list { order: 2; }
+  .side { order: 3; }
+  /* the empty "next visit" card already has a Book button */
+  .top-grid:has(.empty) .book-cta { display: none; }
 }
 @media (max-width: 600px) {
-  .hero { padding: 104px 0 84px; }
+  .hero { padding: 96px 0 76px; }
+  .greet h1 { font-size: 1.8rem; }
+  .tag { font-size: .92rem; }
+  .main { margin-top: -48px; gap: 14px; }
+
+  /* doctor's answers: compact rows instead of full-screen cards */
+  .notices { padding: 10px; gap: 8px; border-radius: 18px; }
+  .notice {
+    gap: 10px; padding: 10px 12px; border-radius: 14px; align-items: flex-start;
+    .n-ico { width: 28px; height: 28px; font-size: 15px; }
+    .n-txt { min-width: 0; flex: 1 1 calc(100% - 40px); strong { font-size: .9rem; line-height: 1.35; } span { font-size: .82rem; } }
+    .btn.small { margin-left: 38px; padding: 7px 12px; font-size: .82rem; }
+  }
+  .got-it { padding: 2px 6px; font-size: .9rem; }
+
+  .empty { padding: 6px 4px; .empty-art { width: 64px; height: 64px; font-size: 32px; border-radius: 20px; margin-bottom: 12px; } h2 { font-size: 1.25rem; } p { margin-bottom: 16px; font-size: .92rem; } }
+  .book-cta { padding: 14px 16px; border-radius: 18px; .cta-ico { width: 42px; height: 42px; font-size: 22px; border-radius: 13px; } }
+  .list-head { margin-bottom: 12px; h2 { font-size: 1.15rem; } }
   .me { width: 100%; border-radius: 18px; .me-txt { flex: 1; } }
   .card { padding: 20px 16px; border-radius: 20px; }
   .spot { gap: 14px; align-items: flex-start; }
