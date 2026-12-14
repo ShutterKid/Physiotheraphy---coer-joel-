@@ -149,6 +149,13 @@
 
 @media (max-width: 600px) {
   .section { padding: 72px 0; }
+  /* phone: heading and text at the top, then the photo, then the Make an Appointment button */
+  .hero-copy { display: contents; }
+  .hero-copy h1 { order: 1; padding-top: 32px; }
+  .hero-copy p { order: 2; margin-inline: auto; margin-bottom: 20px; }
+  .hero-photo { order: 3; img { height: auto; } } /* box as tall as the picture, no empty band above it */
+  .hero-copy .btn { order: 4; justify-self: center; margin: 22px 0 18px; }
+  .hero-stats { order: 5; }
   .hero-stats { gap: 16px; }
   .treat-track { grid-auto-columns: calc((100% - 12px) / 2); }
 }
