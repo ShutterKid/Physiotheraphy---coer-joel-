@@ -2,10 +2,12 @@
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
-  transition: background .25s ease, box-shadow .25s ease;
+  /* --nav-bg is set by the home page to the current slide colour; other pages leave it unset */
+  background: var(--nav-bg, transparent);
+  transition: background .9s ease, box-shadow .25s ease;
 }
 :host(.scrolled) {
-  background: rgba(29, 204, 175, 0.97);
+  background: var(--nav-bg, rgba(29, 204, 175, 0.97));
   box-shadow: 0 6px 24px rgba(20, 25, 55, 0.15);
 }
 
@@ -18,63 +20,91 @@
 }
 :host(.scrolled) .bar { min-height: 72px; }
 
+/* COER JOEL logo (white, see-through) + the clinic type beside it, after a thin divider */
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 1.7rem;
-  letter-spacing: .01em;
-  color: var(--white);
-  text-shadow: 0 1px 2px rgba(20, 25, 55, .15);
+}
+.brand-logo {
+  height: 72px; width: auto;
+  filter: drop-shadow(0 1px 3px rgba(20, 25, 55, .25));
+  transition: height .25s ease;
+}
+:host(.scrolled) .brand-logo { height: 58px; }
+.brand-sub {
+  padding-left: 14px;
+  border-left: 2px solid rgba(20, 25, 55, .25);
+  font-weight: 600; font-size: .66rem; line-height: 1.45; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--navy);
 }
 
+/* Links: icon + Poppins label as soft pills; the active one is a white pill */
 .nav {
   display: flex;
   align-items: center;
-  gap: 40px;
+  gap: 6px;
 
   a {
-    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: .84rem;
+    letter-spacing: .02em;
     color: var(--navy);
-    position: relative;
-    padding: 6px 0;
+    transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
 
-    &::after {
-      content: '';
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      height: 2px;
-      background: var(--navy);
-      transform: scaleX(0);
-      transition: transform .2s ease;
-    }
-    &:hover::after, &.active::after { transform: scaleX(1); }
-    &.active { font-weight: 600; }
+    gap: 7px;
+    app-icon { font-size: 15px; transition: transform .2s ease; }
+    &:hover { background: rgba(255, 255, 255, .3); }
+    &:hover app-icon { transform: translateY(-1px) scale(1.08); }
+    &.active { background: #fff; color: var(--navy); box-shadow: 0 6px 16px rgba(20, 25, 55, .15); }
   }
+  /* My Dashboard: same pill, with a thin outline so it stands apart without shouting */
+  .dash-link { margin-left: 8px; border: 1.5px solid rgba(20, 25, 55, .28); padding: 5.5px 13px; }
+  .dash-link:hover { background: rgba(255, 255, 255, .3); border-color: rgba(20, 25, 55, .5); }
+  .dash-link.active { background: #fff; border-color: #fff; }
 }
-
+/* Menu button (phone/tablet): frosted white pill with uneven navy lines; turns navy with a white X when open */
 .burger {
   display: none;
-  width: 46px; height: 46px;
-  border: 0; border-radius: 10px;
-  background: var(--navy);
+  width: 48px; height: 48px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(20, 25, 55, .18);
   cursor: pointer;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
+  align-items: flex-end;
   gap: 5px;
-  span { width: 22px; height: 2px; background: var(--white); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  padding: 0 13px;
+  transition: background .25s ease, box-shadow .25s ease, transform .15s ease;
+  &:active { transform: scale(.94); }
+  span {
+    height: 2.5px; border-radius: 3px; background: var(--navy);
+    transition: transform .3s cubic-bezier(.4, 1.4, .5, 1), opacity .2s, width .3s ease, background .25s;
+    &:nth-child(1) { width: 22px; }
+    &:nth-child(2) { width: 14px; }
+    &:nth-child(3) { width: 18px; }
+  }
+  &:hover span:nth-child(2), &:hover span:nth-child(3) { width: 22px; }
 }
 
 @media (max-width: 1080px) {
-  .nav { gap: 26px; }
+  .nav { gap: 2px; a { padding: 8px 12px; } }
 }
 
 @media (max-width: 920px) {
   .bar { min-height: 72px; }
-  .brand { font-size: 1.4rem; img { width: 40px; height: 40px; } }
+  .brand { gap: 10px; }
+  .brand-logo, :host(.scrolled) .brand-logo { height: 54px; }
+  .brand-sub { font-size: .52rem; letter-spacing: .12em; padding-left: 10px; }
   .burger { display: flex; }
 
   .nav {
@@ -92,14 +122,21 @@
     pointer-events: none;
     transition: transform .2s ease, opacity .2s ease;
 
-    a { padding: 14px 4px; border-bottom: 1px solid var(--line); &::after { display: none; } }
+    a {
+      padding: 10px 10px; border-radius: 12px; gap: 12px; font-size: .92rem;
+      app-icon { font-size: 16px; width: 34px; height: 34px; padding: 9px; border-radius: 10px; background: var(--teal-50); }
+      &.active { box-shadow: none; background: var(--teal-50); }
+    }
+    .dash-link { margin: 6px 0 0; border: 0; padding: 12px 10px; }
   }
 
   :host(.open) {
-    background: var(--teal);
+    background: var(--nav-bg, var(--teal));
     .nav { transform: scaleY(1); opacity: 1; pointer-events: auto; }
-    .burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-    .burger span:nth-child(2) { opacity: 0; }
-    .burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .burger { background: var(--navy); border-color: var(--navy); box-shadow: 0 6px 18px rgba(20, 25, 55, .3); }
+    .burger span { background: #fff; width: 22px; }
+    .burger span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
+    .burger span:nth-child(2) { opacity: 0; transform: translateX(8px); }
+    .burger span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
   }
 }

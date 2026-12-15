@@ -1,3 +1,4 @@
+import type { IconName } from './icon';
 /** Clinic details shared by the header, footer and pages. */
 const ADDRESS =
   '66-A, CS. Rathnasapathy Street, Saibaba Colony, Kuppakonam Pudur, K K Pudur, Coimbatore, Tamil Nadu 641038';
@@ -9,6 +10,10 @@ export const CLINIC = {
   name: 'COER Joel Physiotherapy & Wellness Clinic',
   doctor: 'Dr. S. Joel Godfrey Betram',
   role: 'Physiotherapist',
+  /** Degree shown next to his name in the About section; hidden while empty. TODO: fill in when the client sends it. */
+  degree: '',
+  /** His waist-up portrait (background removed) in the About section, public/images. */
+  photo: 'images/dr-joel-half.webp',
   address: ADDRESS,
   phoneDisplay: '+91 78110 55555',
   phoneLink: 'tel:+917811055555',
@@ -21,10 +26,10 @@ export const CLINIC = {
   directions: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(MAP_QUERY),
 };
 
-export const NAV_LINKS = [
-  { label: 'Home', fragment: 'home' },
-  { label: 'Treatments', fragment: 'treatments' },
-  { label: 'Contact', fragment: 'contact' },
+export const NAV_LINKS: { label: string; fragment: string; icon: IconName }[] = [
+  { label: 'Home', fragment: 'home', icon: 'home' },
+  { label: 'About', fragment: 'about', icon: 'user' },
+  { label: 'Contact', fragment: 'contact', icon: 'phone' },
 ];
 
 import doctorNumbersFile from '../../../doctor-numbers.txt';

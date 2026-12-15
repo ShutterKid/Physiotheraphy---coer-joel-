@@ -3,11 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Auth } from '../../core/auth';
+import { Icon } from '../../shared/icon';
 import { CLINIC, NAV_LINKS } from '../../shared/site';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   templateUrl: './header.html',
   styleUrl: './header.scss',
   host: {

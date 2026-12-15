@@ -1,43 +1,83 @@
-<!-- ===== HERO ===== -->
-<section id="home" class="hero">
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <h1>COER Joel<br />Physical Therapy<br />&amp; Wellness Clinic</h1>
-      <p>At COER, {{ clinic.doctor }} combines modern physiotherapy with expert care.</p>
-      <a class="btn btn--navy" routerLink="/book-appointment">Make an Appointment</a>
-    </div>
+<!-- ===== HERO SLIDER: one slide per treatment, colour + giant word + cut-out photo ===== -->
+<section id="home" class="hero" [style.--slide]="slide().color" [style.--bg1]="slide().bg[0]"
+         [style.--bg2]="slide().bg[1]" [style.--word]="slide().wordColor"
+         aria-roledescription="carousel" aria-label="Our treatments"
+         (mouseenter)="pause(true)" (mouseleave)="pause(false)" (focusin)="pause(true)" (focusout)="pause(false)"
+         (touchstart)="touchStart($event)" (touchend)="touchEnd($event)">
+  <div class="container stage">
+    <h1 class="kicker">{{ clinic.name }}</h1>
+    <a class="book-pill" routerLink="/book-appointment">Book Now</a>
 
-    <div class="hero-photo">
-      <img src="images/dr-joel-patient.webp" alt="{{ clinic.doctor }} helping an elderly patient with a shoulder exercise"
-           width="1340" height="1489" fetchpriority="high" />
-    </div>
+    <!-- Re-created on every slide change so the entry animations play again -->
+    @for (s of [slide()]; track s.word) {
+      <div class="word" aria-hidden="true" [style.--len]="s.word.length">{{ s.word }}</div>
 
-    <ul class="hero-stats">
-      @for (s of stats; track s.label) {
-        <li><strong>{{ s.value }}</strong><span>{{ s.label }}</span></li>
-      }
-    </ul>
+      <div class="figure" [class.wide]="s.wide">
+        <img [src]="s.image" [alt]="s.alt" fetchpriority="high" />
+      </div>
+
+      <div class="info" aria-live="polite">
+        <h2>{{ s.title }}</h2>
+        <p>{{ s.text }}</p>
+      </div>
+    }
+
+    <div class="controls">
+      <div class="nav">
+        <button type="button" class="round" (click)="go(-1)" aria-label="Previous treatment">
+          <app-icon name="arrow-left" />
+        </button>
+        <div class="dots">
+          @for (s of slides; track s.word; let i = $index) {
+            <button type="button" [class.on]="i === index()" (click)="show(i)"
+                    [attr.aria-label]="'Show ' + s.title" [attr.aria-current]="i === index()"></button>
+          }
+        </div>
+        <button type="button" class="round" (click)="go(1)" aria-label="Next treatment">
+          <app-icon name="arrow-right" />
+        </button>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- ===== TREATMENTS CARD ===== -->
-<section id="treatments" class="treat container" aria-labelledby="treat-title">
-  <h2 id="treat-title">We Provide the Best <span class="accent">Physiotherapy Care</span> for Our Patients</h2>
-  <p class="treat-sub">Personalised treatment for pain, injury and recovery</p>
+<!-- ===== ABOUT THE PHYSIO ===== -->
+<section id="about" class="about" aria-labelledby="about-title">
+  <div class="about-box">
+    <div class="about-photo" #aboutPhoto>
+      <img [src]="clinic.photo" [alt]="'Portrait of ' + clinic.doctor" loading="lazy" />
+    </div>
 
-  <div class="treat-nav">
-    <button type="button" class="arrow" (click)="scrollTreatments(-1)" [disabled]="!canPrev()" aria-label="Previous">
-      <app-icon name="arrow-left" />
-    </button>
-    <span class="rule"></span>
-    <button type="button" class="arrow" (click)="scrollTreatments(1)" [disabled]="!canNext()" aria-label="Next">
-      <app-icon name="arrow-right" />
-    </button>
+    <div class="about-text">
+      <span class="about-kicker">Meet your physio</span>
+      <h2 id="about-title">{{ clinic.doctor }}</h2>
+      <p class="about-role">
+        @if (clinic.degree) { <span class="degree">{{ clinic.degree }}</span> }
+        <span>{{ clinic.role }}</span><i aria-hidden="true"></i><span>Founder, {{ clinic.brand }}</span>
+      </p>
+
+      <p class="about-lead">
+        Physiotherapy and sports &amp; exercise medicine, made personal. Before starting {{ clinic.brand }},
+        Dr. Joel worked with the SPARRC Institute in Coimbatore and presented research on balance training,
+        exercise and injury prevention.
+      </p>
+
+      <ol class="about-points">
+        <li><b>01</b><span>Sports injuries &amp; rehab</span></li>
+        <li><b>02</b><span>Back pain &amp; PIVD (disc) therapy</span></li>
+        <li><b>03</b><span>Care for every age group</span></li>
+        <li><b>04</b><span>Personalised treatment plans</span></li>
+      </ol>
+
+      <figure class="about-quote">
+        <span class="mark" aria-hidden="true">“</span>
+        <blockquote>Patients describe him as helpful and dedicated to their recovery.</blockquote>
+      </figure>
+
+      <div class="about-actions">
+        <a class="about-btn" routerLink="/book-appointment"><app-icon name="calendar" />Book with Dr. Joel</a>
+        <a class="about-btn about-btn--ghost" [href]="clinic.whatsappLink" target="_blank" rel="noopener"><app-icon name="whatsapp" />Ask on WhatsApp</a>
+      </div>
+    </div>
   </div>
-
-  <ul class="treat-track" #track (scroll)="updateArrows()">
-    @for (t of treatments; track t.title) {
-      <li><app-icon [name]="t.icon" [stroke]="1.8" /><span>{{ t.title }}</span></li>
-    }
-  </ul>
 </section>

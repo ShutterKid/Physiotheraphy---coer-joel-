@@ -4,7 +4,7 @@ export type IconName =
   | 'blood-pressure' | 'heart-rate' | 'oxygen' | 'respiratory' | 'cardio' | 'bmi'
   | 'spine' | 'joint' | 'sports' | 'neuro' | 'surgery' | 'elderly'
   | 'neck' | 'shoulder' | 'knee' | 'posture' | 'arthritis' | 'mail' | 'whatsapp' | 'car' | 'lock' | 'lunch' | 'user' | 'close'
-  | 'check' | 'calendar' | 'phone' | 'pin' | 'clock' | 'arrow-left' | 'arrow-right';
+  | 'check' | 'calendar' | 'phone' | 'pin' | 'clock' | 'arrow-left' | 'arrow-right' | 'home' | 'grid';
 
 /** Line icons drawn in the same style as the reference design. */
 @Component({
@@ -14,6 +14,13 @@ export type IconName =
     <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" [attr.stroke-width]="stroke()"
          stroke-linecap="round" stroke-linejoin="round">
       @switch (name()) {
+        @case ('home') {
+          <path d="M7 22L24 8l17 14"/><path d="M11 19v20a2 2 0 0 0 2 2h8V30h6v11h8a2 2 0 0 0 2-2V19"/>
+        }
+        @case ('grid') {
+          <rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/>
+          <rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/>
+        }
         @case ('blood-pressure') {
           <rect x="6" y="8" width="22" height="30" rx="4"/>
           <circle cx="17" cy="20" r="6"/><path d="M17 20l3-3"/>

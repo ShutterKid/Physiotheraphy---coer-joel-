@@ -1,7 +1,7 @@
 <div class="container bar">
   <a class="brand" routerLink="/" fragment="home" (click)="closeMenu()" [attr.aria-label]="clinic.name">
-    <img src="images/logo-mark.svg" alt="" width="46" height="46" />
-    <span>{{ clinic.brand }}</span>
+    <img class="brand-logo" src="images/logo-coer.png" alt="" width="563" height="434" />
+    <span class="brand-sub">Physiotherapy &amp;<br />Wellness Clinic</span>
   </a>
 
   <button class="burger" type="button" (click)="toggleMenu()"
@@ -11,10 +11,10 @@
 
   <nav id="main-nav" class="nav">
     @for (link of links; track link.fragment; let first = $first) {
-      <a routerLink="/" [fragment]="link.fragment" [class.active]="first && onHome()" (click)="closeMenu()">{{ link.label }}</a>
+      <a routerLink="/" [fragment]="link.fragment" [class.active]="first && onHome()" (click)="closeMenu()"><app-icon [name]="link.icon" /><span>{{ link.label }}</span></a>
     }
     @if (dashboardLink(); as dash) {
-      <a [routerLink]="dash" class="dash-link" [class.active]="!onHome()" (click)="closeMenu()">My Dashboard</a>
+      <a [routerLink]="dash" class="dash-link" [class.active]="!onHome()" (click)="closeMenu()"><app-icon name="grid" /><span>My Dashboard</span></a>
     }
   </nav>
 </div>

@@ -1,5 +1,9 @@
 @use 'dashboard';
 /* ===== COER Joel – global theme ===== */
+
+/* Home hero background gradient colours: registered so they can fade between slides */
+@property --bg1 { syntax: '<color>'; inherits: true; initial-value: #a7e8d9; }
+@property --bg2 { syntax: '<color>'; inherits: true; initial-value: #7ed3c0; }
 :root {
   --teal: #1dccaf;          /* matches the photo background */
   --teal-600: #14b096;
