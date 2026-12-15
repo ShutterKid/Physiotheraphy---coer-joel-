@@ -131,6 +131,7 @@
   }
 
   :host(.open) {
+    z-index: 70; /* above the slider figure (60) so the open menu is never covered */
     background: var(--nav-bg, var(--teal));
     .nav { transform: scaleY(1); opacity: 1; pointer-events: auto; }
     .burger { background: var(--navy); border-color: var(--navy); box-shadow: 0 6px 18px rgba(20, 25, 55, .3); }

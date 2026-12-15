@@ -18,7 +18,7 @@ import { CLINIC } from '../../shared/site';
       </div>
 
       <div class="grid">
-        <div>
+        <div class="card">
           <h4>Contact</h4>
           <ul class="info">
             <li>
@@ -33,9 +33,9 @@ import { CLINIC } from '../../shared/site';
           <a class="wa" [href]="clinic.whatsappLink" target="_blank" rel="noopener"><app-icon name="whatsapp" />Chat on WhatsApp</a>
         </div>
 
-        <div>
+        <div class="card">
           <h4>Clinic Hours</h4>
-          <ul class="info">
+          <ul class="info hours">
             @for (h of clinic.hours; track h.days) {
               <li><app-icon name="clock" /><div><strong>{{ h.days }}</strong><span>{{ h.time }}</span></div></li>
             }
@@ -98,9 +98,41 @@ import { CLINIC } from '../../shared/site';
 
     @media (max-width: 600px) {
       .box { padding: 22px 20px 0; border-radius: 24px 24px 0 0; }
-      .doc { text-align: left; }
-      .grid { grid-template-columns: 1fr; gap: 18px; }
-      .wa { margin-left: 0; }
+      .head { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .brand .logo { height: 52px; }
+      .doc { text-align: left; font-size: .9rem; }
+      .doc strong { font-size: 1rem; }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+      /* Phone: each section is a clean white card that is easy to read */
+      .card {
+        padding: 16px; border-radius: 18px;
+        background: #fff; color: var(--navy); text-shadow: none;
+        box-shadow: 0 10px 24px -12px rgba(20, 25, 55, .35);
+      }
+      .card h4 {
+        display: flex; align-items: center; gap: 8px;
+        color: var(--navy); font-size: .78rem; margin-bottom: 12px;
+      }
+      .card h4::before { content: ''; width: 18px; height: 3px; border-radius: 3px; background: var(--nav-bg, var(--teal)); }
+      .card ul { gap: 0; }
+      .card .info li { gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.45; }
+      .card .info li:first-child { border-top: 0; padding-top: 0; }
+      .card .info app-icon {
+        width: 34px; height: 34px; padding: 8px; margin: 0; border-radius: 50%; font-size: 18px;
+        background: color-mix(in srgb, var(--nav-bg, var(--teal)) 18%, #fff); color: var(--navy);
+      }
+      .card address { color: var(--ink); }
+      .card .link { font-weight: 600; font-size: .88rem; color: var(--navy); }
+      .card .link app-icon { width: 14px; height: 14px; padding: 0; border-radius: 0; background: none; font-size: 14px; }
+      .card .info a:not(.link) { font-weight: 600; }
+
+      /* hours: day in bold with the time under it */
+      .hours li > div { display: grid; gap: 1px; }
+      .hours strong { font-weight: 600; color: var(--navy); }
+      .hours li > div span { color: var(--ink); }
+
+      .wa { margin: 14px 0 0; width: 100%; justify-content: center; padding: 12px 18px; font-size: 1rem; }
       .bottom { font-size: .8rem; margin-top: 18px; }
     }
   `,
