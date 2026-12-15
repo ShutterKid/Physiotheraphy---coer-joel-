@@ -1,0 +1,10 @@
+# DOCTOR LOGIN NUMBERS
+# Logging in with any number below opens the DOCTOR dashboard.
+# Every other number opens the patient dashboard.
+#
+# - Write one 10-digit mobile number per line (you can add 1 or more).
+# - Lines starting with # are notes and are ignored.
+# - After changing this file, build and publish the website again
+#   (push to main) for the change to reach the live site.
+
+9626588126

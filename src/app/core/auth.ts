@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { DOCTOR_PHONE } from '../shared/site';
+import { DOCTOR_PHONES } from '../shared/site';
 import { Role, Session } from './models';
 
 const SESSION_KEY = 'coer-joel-session';
@@ -14,7 +14,7 @@ export function normalizePhone(input: string): string {
 }
 
 export const isValidPhone = (phone: string) => /^[6-9]\d{9}$/.test(phone);
-export const isDoctorPhone = (phone: string) => phone === DOCTOR_PHONE;
+export const isDoctorPhone = (phone: string) => DOCTOR_PHONES.includes(phone);
 
 /** Phone-number login without OTP, as requested by the clinic. */
 @Injectable({ providedIn: 'root' })
@@ -38,7 +38,13 @@ export class Auth {
   private load(): Session | null {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? (JSON.parse(raw) as Session) : null;
+      const s = raw ? (JSON.parse(raw) as Session) : null;
+      // A number removed from doctor-numbers.txt loses the doctor dashboard on its next visit.
+      if (s?.role === 'doctor' && !isDoctorPhone(s.phone)) {
+        localStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+      return s;
     } catch {
       return null;
     }

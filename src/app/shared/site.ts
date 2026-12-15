@@ -27,5 +27,15 @@ export const NAV_LINKS = [
   { label: 'Contact', fragment: 'contact' },
 ];
 
-/** Logging in with this number opens the doctor dashboard instead of the patient one. */
-export const DOCTOR_PHONE = '9626588126';
+import doctorNumbersFile from '../../../doctor-numbers.txt';
+
+/**
+ * Logging in with any of these numbers opens the doctor dashboard instead of the patient one.
+ * The list lives in doctor-numbers.txt at the project root: one number per line, # for notes.
+ */
+export const DOCTOR_PHONES: readonly string[] = doctorNumbersFile
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith('#'))
+  .map((line) => line.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, ''))
+  .filter((phone) => /^[6-9]\d{9}$/.test(phone));
