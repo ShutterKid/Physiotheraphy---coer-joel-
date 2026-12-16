@@ -2,12 +2,12 @@
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
-  /* --nav-bg is set by the home page to the current slide colour; other pages leave it unset */
-  background: var(--nav-bg, transparent);
+  /* --header-bg is set by the home page to the current slide's light shade; other pages leave it unset */
+  background: var(--header-bg, transparent);
   transition: background .9s ease, box-shadow .25s ease;
 }
 :host(.scrolled) {
-  background: var(--nav-bg, rgba(29, 204, 175, 0.97));
+  background: var(--header-bg, rgba(29, 204, 175, 0.97));
   box-shadow: 0 6px 24px rgba(20, 25, 55, 0.15);
 }
 
@@ -20,7 +20,9 @@
 }
 :host(.scrolled) .bar { min-height: 72px; }
 
-/* COER JOEL logo (white, see-through) + the clinic type beside it, after a thin divider */
+/* COER JOEL logo + the clinic type beside it, after a thin divider.
+   The logo file is plain white on a see-through background, so it is used as a mask and painted with
+   --logo-color: white by default, navy on the home page's light bar. */
 .brand {
   display: flex;
   align-items: center;
@@ -28,9 +30,13 @@
   font-family: var(--font-head);
 }
 .brand-logo {
-  height: 72px; width: auto;
+  flex: none;
+  height: 72px; width: auto; aspect-ratio: 563 / 434;
+  background-color: var(--logo-color, #fff);
+  -webkit-mask: url('/images/logo-coer.png') center / contain no-repeat;
+  mask: url('/images/logo-coer.png') center / contain no-repeat;
   filter: drop-shadow(0 1px 3px rgba(20, 25, 55, .25));
-  transition: height .25s ease;
+  transition: height .25s ease, background-color .3s ease;
 }
 :host(.scrolled) .brand-logo { height: 58px; }
 .brand-sub {
@@ -132,7 +138,7 @@
 
   :host(.open) {
     z-index: 70; /* above the slider figure (60) so the open menu is never covered */
-    background: var(--nav-bg, var(--teal));
+    background: var(--header-bg, var(--teal));
     .nav { transform: scaleY(1); opacity: 1; pointer-events: auto; }
     .burger { background: var(--navy); border-color: var(--navy); box-shadow: 0 6px 18px rgba(20, 25, 55, .3); }
     .burger span { background: #fff; width: 22px; }

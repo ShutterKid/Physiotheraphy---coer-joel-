@@ -10,7 +10,7 @@
 
     <!-- Re-created on every slide change so the entry animations play again -->
     @for (s of [slide()]; track s.word) {
-      <div class="word" aria-hidden="true" [style.--len]="s.word.length">{{ s.word }}</div>
+      <div class="word" [class.wide]="s.wide" aria-hidden="true" [style.--len]="s.word.length" [style.--ar]="s.ratio">{{ s.word }}</div>
 
       <div class="figure" [class.wide]="s.wide">
         <img [src]="s.image" [alt]="s.alt" fetchpriority="high" />
@@ -44,34 +44,37 @@
 <!-- ===== ABOUT THE PHYSIO ===== -->
 <section id="about" class="about" aria-labelledby="about-title">
   <div class="about-box">
-    <div class="about-photo" #aboutPhoto>
-      <img [src]="clinic.photo" [alt]="'Portrait of ' + clinic.doctor" loading="lazy" />
-    </div>
+    <!-- One white card: his photo on the left, the text on the right -->
+    <div class="about-card">
+      <div class="about-photo" #aboutPhoto>
+        <img [src]="clinic.photo" [alt]="'Portrait of ' + clinic.doctor" loading="lazy" />
+      </div>
 
-    <div class="about-text">
-      <span class="about-kicker">Meet your physio</span>
-      <h2 id="about-title">{{ clinic.doctor }}</h2>
-      <p class="about-role">
-        @if (clinic.degree) { <span class="degree">{{ clinic.degree }}</span> }
-        <span>{{ clinic.role }}</span><i aria-hidden="true"></i><span>Founder, {{ clinic.brand }}</span>
-      </p>
+      <div class="about-text">
+        <span class="about-kicker">Meet your physio</span>
+        <h2 id="about-title">{{ clinic.doctor }}</h2>
+        <p class="about-role">
+          @if (clinic.degree) { <span class="degree">{{ clinic.degree }}</span> }
+          <span>{{ clinic.role }}</span><i aria-hidden="true"></i><span>Founder, {{ clinic.brand }}</span>
+        </p>
 
-      <p class="about-lead">
-        Dr. Joel worked with the SPARRC Institute in Coimbatore and presented research on balance training,
-        exercise and injury prevention.
-      </p>
+        <p class="about-lead">
+          Dr. Joel worked with the SPARRC Institute in Coimbatore and presented research on balance training,
+          exercise and injury prevention.
+        </p>
 
-      <ul class="about-points">
-        <li><b aria-hidden="true"></b><span>Sports injuries &amp; rehab</span></li>
-        <li><b aria-hidden="true"></b><span>Back pain &amp; PIVD (disc) therapy</span></li>
-        <li><b aria-hidden="true"></b><span>Care for every age group</span></li>
-        <li><b aria-hidden="true"></b><span>Personalised treatment plans</span></li>
-      </ul>
+        <ul class="about-points">
+          <li><b aria-hidden="true"></b><span>Sports injuries &amp; rehab</span></li>
+          <li><b aria-hidden="true"></b><span>Back pain &amp; PIVD (disc) therapy</span></li>
+          <li><b aria-hidden="true"></b><span>Care for every age group</span></li>
+          <li><b aria-hidden="true"></b><span>Personalised treatment plans</span></li>
+        </ul>
 
-      <figure class="about-quote">
-        <span class="mark" aria-hidden="true">“</span>
-        <blockquote>Patients describe him as helpful and dedicated to their recovery.</blockquote>
-      </figure>
+        <figure class="about-quote">
+          <span class="mark" aria-hidden="true">“</span>
+          <blockquote>Patients describe him as helpful and dedicated to their recovery.</blockquote>
+        </figure>
+      </div>
     </div>
   </div>
 </section>

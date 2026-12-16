@@ -5,26 +5,32 @@
 /* Page band: a pale tint of the slide colour. The slider itself is the rounded box inside it. */
 .hero {
   --slide: var(--teal);
+  /* Height of the box: a little smaller than before, and it shrinks on short screens so the whole
+     slide (box + the head popping out) fits under the navbar without scrolling. */
+  --box-h: clamp(360px, calc(100svh - 205px), 450px);
+  --pop: calc(var(--box-h) * .2); /* how far the figure's head rises above the box */
+  --fig-left: 4%;                                        /* the figure stands in the box's left corner */
+  --text-w: 360px;                                       /* width of the text column on the right */
   position: relative;
   /* light gradient of the box colour; --bg1/--bg2 are registered in styles.scss so they fade smoothly */
   background: linear-gradient(var(--bg1), var(--bg2));
   transition: --bg1 .9s ease, --bg2 .9s ease;
-  padding: 210px 0 80px; /* top: fixed header + room for the photo popping out */
+  padding: calc(92px + var(--pop)) 0 80px; /* top: fixed header (92px) + room for the photo popping out */
   scroll-margin-top: 0;
 }
 
 /* The box */
 .stage {
   position: relative;
+  width: min(1000px, 100% - 40px); /* narrower than the page's 1200px content width */
   display: grid;
-  grid-template-columns: 1fr minmax(0, 1.2fr) 1fr;
-  grid-template-areas:
-    'kicker . book'
-    '.      . .'
-    'info   . controls';
-  grid-template-rows: auto 1fr auto;
-  min-height: 540px;
-  padding: 22px 30px 26px;
+  /* Everything readable lives in one column on the right (Book Now, title, text, arrows);
+     the left corner belongs to the figure, which is positioned on its own. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'book' '.' 'info' 'controls';
+  grid-template-rows: auto 1fr auto auto;
+  min-height: var(--box-h);
+  padding: 20px 30px 18px;
   border-radius: 28px;
   background-color: var(--slide);
   transition: background-color .9s ease;
@@ -48,7 +54,7 @@
 
 .book-pill {
   grid-area: book;
-  justify-self: end;
+  justify-self: end; /* top-right: the top-left corner is where the figure's head and shoulders are */
   position: relative; z-index: 2;
   padding: 7px 16px;
   border-radius: 999px;
@@ -60,37 +66,40 @@
   &:hover { background: var(--navy); color: #fff; }
 }
 
-/* Giant word behind the photo, fading out towards the bottom */
+/* Giant word behind the photo, fading out towards the bottom.
+   It starts right beside the figure in the left corner, tucked slightly behind it. The figure's real width is
+   its height (box + pop-out) × the picture's width÷height ratio (--ar, set per slide). */
 .word {
   position: absolute;
-  left: 50%; top: 40px;
-  transform: translateX(-50%);
+  left: calc(var(--fig-left) + (var(--box-h) + var(--pop)) * var(--ar, .42) * .98); top: 30px;
   z-index: 0;
-  font-family: var(--font-head);
-  font-weight: 800;
-  --fit: calc(min(100vw, 1200px) * 1.3 / var(--len, 5)); /* long words (SHOULDER) shrink to fit the box */
-  font-size: min(clamp(6rem, 18vw, 16rem), var(--fit));
-  line-height: .9;
-  letter-spacing: -.02em;
+  font-family: var(--font-poster); /* tall, narrow poster letters */
+  font-weight: 400;                /* Anton has one weight, already heavy */
+  --fit: calc(min(100vw, 1000px) * 1.6 / var(--len, 5)); /* long words (SHOULDER) shrink to fit the box */
+  font-size: min(clamp(4rem, 11vw, 9.25rem), var(--fit));
+  line-height: 1;
+  letter-spacing: .015em;
   white-space: nowrap;
   background: linear-gradient(to bottom, var(--word, #fff) 20%, color-mix(in srgb, var(--word, #fff) 15%, transparent) 85%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   user-select: none;
-  animation: word-in .9s cubic-bezier(.2, .8, .2, 1) both;
+  animation: word-in-right .9s cubic-bezier(.2, .8, .2, 1) both;
+  /* Sports (landscape group picture): the word sits behind the picture, centred on it (same 36% as the picture) */
+  &.wide { left: 36%; right: auto; transform: translateX(-50%); animation-name: word-in; }
 }
 
-/* Cut-out photo stands in front of the word, sitting on the box's bottom edge and popping out of its top */
+/* Cut-out photo stands in the box's left corner, in front of the word, sitting on the box's bottom edge
+   and popping out of its top */
 .figure {
   position: absolute;
   z-index: 1;
-  left: 50%; bottom: 0;
-  transform: translateX(-50%);
+  left: var(--fig-left); bottom: 0;
   pointer-events: none;
   img {
     display: block;
-    height: min(650px, 66vw);   /* portrait figures: taller than the box, so the head pops out of its top */
+    height: min(calc(var(--box-h) + var(--pop)), 66vw);   /* portrait figures: taller than the box, so the head pops out of its top */
     width: auto;
     max-width: none;
     filter: drop-shadow(0 24px 30px rgba(20, 25, 55, .2));
@@ -99,31 +108,32 @@
   /* Stay in front of the fixed navbar (z-index 50) so the head is never hidden when scrolling.
      pointer-events: none keeps the navbar clickable through the transparent image. */
   z-index: 60;
-  &.wide { left: 58%; } /* landscape group picture: between the title and the arrows */
-  &.wide img { height: auto; width: min(500px, 39vw); margin-bottom: 40px; }
+  &.wide { left: 36%; transform: translateX(-50%); } /* landscape group picture: left of the text column */
+  &.wide img { height: auto; width: min(calc(var(--box-h) * .95), 39vw); margin-bottom: 30px; }
 }
 
 .info {
   grid-area: info;
   align-self: end;
+  justify-self: end; width: min(var(--text-w), 100%); /* a column on the right; the text inside stays left-aligned */
   position: relative; z-index: 2;
-  padding: 0 12px 24px 0;
+  padding: 0 12px 14px 0;
   > * { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
   > :nth-child(2) { animation-delay: .12s; }
   > :nth-child(3) { animation-delay: .2s; }
   > :nth-child(4) { animation-delay: .28s; }
 
-  h2 { font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 700; margin-bottom: 12px; }
+  h2 { font-size: clamp(1.5rem, 2.4vw, 2.05rem); font-weight: 700; margin-bottom: 10px; }
   p { color: var(--navy); opacity: .85; max-width: 340px; margin: 0; font-size: 1.02rem; }
 }
 
 .controls {
   grid-area: controls;
   align-self: end;
-  justify-self: end;
+  justify-self: end; width: min(var(--text-w), 100%); /* under the text, same column */
   position: relative; z-index: 2;
-  display: grid; gap: 16px; justify-items: end;
-  padding-bottom: 24px;
+  display: grid; gap: 16px; justify-items: start;
+  padding-bottom: 8px;
 }
 
 .nav { display: flex; align-items: center; gap: 12px; }
@@ -153,11 +163,11 @@
 
 @keyframes word-in {
   from { opacity: 0; transform: translate(-50%, 60px); letter-spacing: .08em; }
-  to   { opacity: 1; transform: translate(-50%, 0); letter-spacing: -.02em; }
+  to   { opacity: 1; transform: translate(-50%, 0); letter-spacing: .015em; }
 }
 @keyframes word-in-right {
   from { opacity: 0; transform: translateY(60px); letter-spacing: .08em; }
-  to   { opacity: 1; transform: none; letter-spacing: -.02em; }
+  to   { opacity: 1; transform: none; letter-spacing: .015em; }
 }
 @keyframes figure-in {
   from { opacity: 0; transform: translateY(50px) scale(.96); }
@@ -170,7 +180,8 @@
 
 /* ===== ABOUT THE PHYSIO ===== */
 /* Same language as the slider: a box in the current slide colour with contour lines.
-   His waist-up photo sits inside the box and drops in from above when scrolled into view. */
+   Inside it, one white card holds his waist-up photo (left) and the text (right).
+   The photo drops in from above when scrolled into view. */
 .about {
   background: var(--page-bg, var(--bg));
   transition: background .9s ease;
@@ -182,11 +193,7 @@
   overflow: hidden;
   width: min(1200px, 100% - 40px);
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: .85fr 1.15fr;
-  align-items: stretch;
-  gap: 36px;
-  padding: 0 52px 0 28px;
+  padding: 36px 40px;
   border-radius: 28px;
   /* same light colour as the page background around it */
   background: var(--page-bg, var(--bg));
@@ -199,31 +206,48 @@
   }
 }
 
-.about-photo {
-  position: relative; z-index: 1;
-  display: flex; align-items: flex-end; justify-content: center;
-  padding-top: 36px;
-  img {
-    display: block; width: 100%; max-width: 330px; height: auto;
-    filter: drop-shadow(0 18px 26px rgba(20, 25, 55, .28));
-  }
-  /* drop in from above, then settle (the .in class is added by the page when the section scrolls into view) */
-  @media (prefers-reduced-motion: no-preference) {
-    img { opacity: 0; transform: translateY(-110%); transition: transform 1.1s cubic-bezier(.2, .85, .3, 1.12), opacity .5s ease; }
-    &.in img { opacity: 1; transform: none; }
-  }
-}
-/* Text side: a clean white card on the coloured box; accents use the current slide colour */
-.about-text {
+/* The white card: photo column + text column; accents use the current slide colour */
+.about-card {
   --accent: var(--nav-bg, var(--teal));
   position: relative; z-index: 1;
-  align-self: center;
-  margin: 36px 0;
-  padding: 34px 36px 30px;
+  overflow: hidden; /* the photo stands on the card's bottom edge and never leaves the card */
+  display: grid;
+  grid-template-columns: minmax(200px, 270px) 1fr;
+  align-items: stretch;
+  gap: 34px;
+  padding: 0 40px 0 34px;
   border-radius: 24px;
   background: #fff;
   color: var(--ink);
   box-shadow: 0 24px 50px -18px rgba(20, 25, 55, .35);
+}
+
+.about-photo {
+  position: relative;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-top: 30px;
+  &::before { /* soft arch in the slide colour behind him, so the cut-out reads on white */
+    content: ''; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 92%; height: 74%;
+    border-radius: 999px 999px 0 0;
+    background: color-mix(in srgb, var(--accent) 22%, #fff); transition: background .9s ease;
+  }
+  img {
+    position: relative;
+    display: block; width: 100%; max-width: 250px; height: auto;
+    filter: drop-shadow(0 14px 20px rgba(20, 25, 55, .22));
+  }
+  /* Drop in from above, then settle. The page adds .armed when it starts watching the photo and .in when the
+     section scrolls into view. Without .armed the photo is simply visible, so it can never get stuck hidden. */
+  @media (prefers-reduced-motion: no-preference) {
+    &.armed:not(.in) img { opacity: 0; transform: translateY(-110%); }
+    &.in img { transition: transform 1.1s cubic-bezier(.2, .85, .3, 1.12), opacity .5s ease; }
+  }
+}
+/* Text side of the card */
+.about-text {
+  align-self: center;
+  padding: 34px 0 30px;
   h2 { font-size: clamp(1.6rem, 2.5vw, 2.15rem); line-height: 1.15; color: var(--navy); margin: 10px 0 8px; }
 }
 .about-kicker {
@@ -285,38 +309,32 @@
 
 @media (max-width: 900px) {
   .about { padding-top: 40px; }
-  .about-box { grid-template-columns: 1fr; gap: 0; padding: 0 24px; }
-  .about-photo { padding-top: 28px; img { max-width: 260px; } }
-  .about-text { margin: 0 0 24px; padding: 26px 22px 24px; }
+  .about-box { padding: 28px 24px; }
+  /* one column inside the card: photo on top, text below */
+  .about-card { grid-template-columns: 1fr; gap: 0; padding: 0 22px; }
+  .about-photo { padding-top: 26px; img { max-width: 210px; } &::before { width: 250px; max-width: 86%; } }
+  .about-text { padding: 22px 0 24px; }
 }
 @media (max-width: 600px) {
   .about { padding: 30px 0 60px; }
   .about-box { width: calc(100% - 24px); padding: 0 18px; border-radius: 24px; }
-  .about-photo { img { max-width: 210px; } }
+  .about-photo { img { max-width: 180px; } &::before { width: 215px; } }
   .about-role { flex-direction: column; align-items: flex-start; gap: 2px; i { display: none; } }
   /* Phone: wider card, easy-to-read text */
-  .about-box { padding: 0 10px; }
-  .about-text { margin: 0 0 10px; padding: 24px 18px 20px; border-radius: 20px; h2 { font-size: 1.55rem; } }
+  .about-box { padding: 14px 10px; }
+  .about-card { padding: 0 18px; border-radius: 20px; }
+  .about-text { padding: 20px 0; h2 { font-size: 1.55rem; } }
   .about-lead { font-size: 1rem; line-height: 1.65; color: var(--ink); margin-bottom: 18px; }
   .about-points { gap: 6px; margin-bottom: 16px; li { font-size: .78rem; padding: 5px 10px 5px 6px; } }
   .about-quote { padding: 12px 14px; .mark { font-size: 2.4rem; } blockquote { font-size: .95rem; } }
 }
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1100px) {
-  .stage {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'kicker book'
-      '.      .'
-      'info   .'
-      'controls .';
-    grid-template-rows: auto 1fr auto auto;
-  }
-  .figure { left: auto; right: 6%; transform: none; }
-  .figure.wide { left: auto; right: 4%; }
-  .figure.wide img { width: 46vw; }
-  .word { left: auto; right: 2%; transform: none; animation-name: word-in-right; }
-  .controls { justify-self: start; justify-items: start; }
+  /* narrower box: the sports picture hugs the left edge, clear of the text column */
+  .figure.wide { left: 3%; transform: none; }
+  .figure.wide img { width: min(44vw, 100vw - var(--text-w) - 150px); }
+  /* the word is centred on the picture: its centre is the picture's left edge + half its width */
+  .word.wide { left: calc(3% + min(44vw, 100vw - var(--text-w) - 150px) / 2); transform: translateX(-50%); animation-name: word-in; }
 }
 
 /* Tablet and phone: one column inside the box — word and photo on top, then text, controls */
@@ -332,25 +350,26 @@
     border-radius: 24px;
     text-align: center;
   }
-  .book-pill { white-space: nowrap; align-self: center; }
-  .word { left: 50%; right: auto; transform: translateX(-50%); top: 52px; font-size: min(clamp(4.5rem, 24vw, 10rem), var(--fit)); animation-name: word-in; }
+  .book-pill { white-space: nowrap; align-self: center; justify-self: end; }
+  .word, .word.wide { left: 50%; right: auto; transform: translateX(-50%); top: 62px; font-size: min(clamp(3.75rem, 19vw, 7rem), var(--fit)); animation-name: word-in; }
   .figure {
     grid-area: figure;
     position: relative; left: auto; right: auto; bottom: auto; transform: none;
     margin: 70px auto 0;
     display: flex; justify-content: center;
     img { height: 380px; }
+    &.wide { left: auto; right: auto; transform: none; }
     &.wide img { width: 100%; max-width: 520px; height: auto; margin: 60px 0 0; }
   }
-  .info { padding: 18px 0 20px; p { margin-inline: auto; } }
-  .controls { justify-self: center; justify-items: center; padding-bottom: 0; }
+  .info { justify-self: stretch; width: auto; padding: 18px 0 20px; p { margin-inline: auto; } }
+  .controls { justify-self: center; width: auto; justify-items: center; padding-bottom: 0; }
 }
 
 @media (max-width: 600px) {
   .section { padding: 72px 0; }
   .hero { padding-top: 96px; }
   .stage { width: calc(100% - 24px); }
-  .word { top: 50px; }
+  .word, .word.wide { top: 60px; }
   .figure { margin-top: 64px; img { height: 320px; } }
   .book-pill { padding: 6px 12px; font-size: .75rem; }
   .info { h2 { font-size: 1.5rem; } p { font-size: .93rem; } }
