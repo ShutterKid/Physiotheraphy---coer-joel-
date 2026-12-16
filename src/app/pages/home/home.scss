@@ -339,38 +339,49 @@
 
 /* Tablet and phone: one column inside the box — word and photo on top, then text, controls */
 @media (max-width: 900px) {
-  .hero { padding: 110px 0 60px; }
+  /* A compact box: the picture area has one fixed height (--fig-h) on every slide, so the box stays short and
+     does not change size from slide to slide. Tall figures show only their upper body (see .half below). */
+  .hero { --fig-h: 300px; padding: 104px 0 44px; }
   .stage {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 10px;
     grid-template-areas: 'kicker book' 'figure figure' 'info info' 'controls controls';
     grid-template-rows: none;
     min-height: 0;
-    padding: 18px 18px 24px;
+    padding: 16px 18px 20px;
     border-radius: 24px;
     text-align: center;
   }
   .book-pill { white-space: nowrap; align-self: center; justify-self: end; }
-  .word, .word.wide { left: 50%; right: auto; transform: translateX(-50%); top: 62px; font-size: min(clamp(3.75rem, 19vw, 7rem), var(--fit)); animation-name: word-in; }
+  .word, .word.wide { left: 50%; right: auto; transform: translateX(-50%); top: 48px; font-size: min(clamp(3.75rem, 19vw, 7rem), var(--fit)); animation-name: word-in; }
   .figure {
     grid-area: figure;
     position: relative; left: auto; right: auto; bottom: auto; transform: none;
-    margin: 70px auto 0;
-    display: flex; justify-content: center;
-    img { height: 380px; }
-    &.wide { left: auto; right: auto; transform: none; }
-    &.wide img { width: 100%; max-width: 520px; height: auto; margin: 60px 0 0; }
+    width: 100%; height: var(--fig-h);
+    margin: 34px 0 0;
+    display: flex; justify-content: center; align-items: flex-start;
+    overflow: hidden; /* cuts the figure off at the bottom of the picture area */
+    /* --crop = the share of the picture's height that is shown (set per slide); 1 = the whole figure */
+    img { height: calc(var(--fig-h) / var(--crop, 1)); }
+    /* upper body only (spine, shoulder, neck): the cut-off edge fades out instead of ending in a hard line */
+    &.half {
+      -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+      mask-image: linear-gradient(to bottom, #000 80%, transparent);
+    }
+    &.wide { left: auto; right: auto; transform: none; align-items: flex-end; }
+    &.wide img { width: auto; height: auto; max-width: 100%; max-height: 82%; margin: 0; }
   }
-  .info { justify-self: stretch; width: auto; padding: 18px 0 20px; p { margin-inline: auto; } }
+  .info { justify-self: stretch; width: auto; padding: 12px 0 14px; p { margin-inline: auto; } }
   .controls { justify-self: center; width: auto; justify-items: center; padding-bottom: 0; }
 }
 
 @media (max-width: 600px) {
   .section { padding: 72px 0; }
-  .hero { padding-top: 96px; }
-  .stage { width: calc(100% - 24px); }
-  .word, .word.wide { top: 60px; }
-  .figure { margin-top: 64px; img { height: 320px; } }
+  .hero { --fig-h: 236px; padding: 90px 0 36px; }
+  .stage { width: calc(100% - 24px); padding: 14px 16px 18px; }
+  .word, .word.wide { top: 42px; }
+  .figure { margin-top: 30px; }
   .book-pill { padding: 6px 12px; font-size: .75rem; }
-  .info { h2 { font-size: 1.5rem; } p { font-size: .93rem; } }
+  .info { h2 { font-size: 1.45rem; margin-bottom: 6px; } p { font-size: .93rem; } }
+  .round { width: 40px; height: 40px; font-size: 20px; }
 }

@@ -9,10 +9,12 @@ import { CLINIC } from '../../shared/site';
  * (a light shade of the box colour, so the figure pops out), `wordColor` = the giant word.
  * `image` is a background-free cut-out in public/images/; `wide` for landscape pictures.
  * `ratio` = the picture's width ÷ height, so the giant word can start right beside the figure however wide it is.
+ * `crop` (phones only) = how much of the picture's height to show, from the top: 0.5 shows the upper half of
+ * the body, which keeps the box short. Leave it out to show the whole figure (the knee needs the legs).
  */
 interface Slide {
   word: string; color: string; bg: [string, string]; wordColor: string;
-  title: string; text: string; image: string; alt: string; ratio: number; wide?: boolean;
+  title: string; text: string; image: string; alt: string; ratio: number; crop?: number; wide?: boolean;
 }
 
 const SLIDE_MS = 5000; // auto-play: next slide every 5 seconds
@@ -34,15 +36,15 @@ export class Home {
     // Olive / Sage green
     { word: 'SPINE', color: '#a9ad73', bg: ['#d3d5a8', '#b8bc8a'], wordColor: '#e9ead3', title: 'Back Pain Relief',
       text: 'Ease back pain and stiffness with guided spine therapy and posture care.',
-      image: 'images/hero-spine.webp', alt: 'Illustration of a man bending forward with lower back pain', ratio: 0.546 },
+      image: 'images/hero-spine.webp', alt: 'Illustration of a man bending forward with lower back pain', ratio: 0.546, crop: 0.6 },
     // Peach / Orange
     { word: 'SHOULDER', color: '#f39a3c', bg: ['#fbd3a0', '#f0b978'], wordColor: '#fbd9a8', title: 'Shoulder Pain Relief',
       text: 'Free up stiff, painful shoulders and frozen shoulder with guided mobility exercises.',
-      image: 'images/hero-shoulder.webp', alt: 'Illustration of a man holding his painful shoulder', ratio: 0.311 },
+      image: 'images/hero-shoulder.webp', alt: 'Illustration of a man holding his painful shoulder', ratio: 0.311, crop: 0.5 },
     // Lavender / Purple
     { word: 'NECK', color: '#8e7cc3', bg: ['#ddd5f3', '#c3b6e8'], wordColor: '#efeafb', title: 'Neck Pain Relief',
       text: 'Relieve neck pain and stiffness from long hours at desks, phones and driving.',
-      image: 'images/hero-neck.webp', alt: 'Illustration of a man holding his painful neck', ratio: 0.3 },
+      image: 'images/hero-neck.webp', alt: 'Illustration of a man holding his painful neck', ratio: 0.3, crop: 0.5 },
     // Sports: unchanged (warm orange box, pale background, white word)
     { word: 'SPORTS', color: '#f6b27a', bg: ['#f0dfd2', '#f0dfd2'], wordColor: '#ffffff', title: 'Sports Injury Rehab',
       text: 'Recover from sprains, strains and tears, and get back to your game safely.',

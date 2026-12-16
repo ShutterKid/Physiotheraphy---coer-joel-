@@ -12,7 +12,7 @@
     @for (s of [slide()]; track s.word) {
       <div class="word" [class.wide]="s.wide" aria-hidden="true" [style.--len]="s.word.length" [style.--ar]="s.ratio">{{ s.word }}</div>
 
-      <div class="figure" [class.wide]="s.wide">
+      <div class="figure" [class.wide]="s.wide" [class.half]="!!s.crop" [style.--crop]="s.crop">
         <img [src]="s.image" [alt]="s.alt" fetchpriority="high" />
       </div>
 
